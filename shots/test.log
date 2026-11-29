@@ -1,0 +1,346 @@
+Building for debugging...
+[0/4] Write swift-version-7974D3F7F03D5E95.txt
+Build complete! (0.14s)
+Test Suite 'Selected tests' started at 2026-11-29 05:09:30.354.
+Test Suite 'YANAPackageTests.xctest' started at 2026-11-29 05:09:30.355.
+Test Suite 'YANAPackageTests.xctest' passed at 2026-11-29 05:09:30.355.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-11-29 05:09:30.355.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite ListSyncTests started.
+◇ Suite NoteTests started.
+◇ Suite NoteWindowTests started.
+◇ Suite SyncPassTests started.
+◇ Suite SyncTests started.
+◇ Suite HotKeyTests started.
+◇ Suite MenuBarIconTests started.
+◇ Suite LineIndexTests started.
+◇ Suite NoteStoreTests started.
+◇ Suite TodoListTests started.
+◇ Suite UpdaterTests started.
+◇ Test namesANoteByItsFirstLine() started.
+◇ Test turnsANoteIntoAList() started.
+◇ Test typingNamesItsOwnTab() started.
+◇ Test thisMacsOwnDatesFromTheFutureBecomeNow() started.
+◇ Test opensAFileSavedFromAListAsAList() started.
+◇ Test savesHighlights() started.
+◇ Test readsWhatsMissingAsEmpty() started.
+◇ Test puttingBackNeedsRoomOrAnEmptyNote() started.
+◇ Test saysWhenItsFolderCantBeReadAndWhenItLastSynced() started.
+◇ Test aNameIsSomethingInIt() started.
+◇ Test writesAListAsLinesOfText() started.
+◇ Test aListThisMacLeftStaysGoneTheNextTimeYANAOpens() started.
+◇ Test aDeletedTabGoesToRecentlyDeletedAndCanBePutBack() started.
+◇ Test aNamedListStartsSyncingWithItsName() started.
+◇ Test keepsItsNameAsANoteTurnsIntoAList() started.
+◇ Test aTextTabsNameIsItsNotesTitle() started.
+◇ Test eachTabKeepsItsOwnUndo() started.
+◇ Test syncsBothWaysWithTheCursorLeftInATask() started.
+◇ Test aTabsUndoGoesWithItWhenANoteBecomesAList() started.
+◇ Test numbersLines() started.
+◇ Test showsTheListsInAFolderAndBringsOneHere() started.
+◇ Test savingWhatsAlreadySavedWritesNothing() started.
+◇ Test readsTextFilesInAnyEncoding() started.
+◇ Test offersADeviceThatStartsUsingTheFolderTheListsThatSyncThere() started.
+◇ Test aListTakenOffThisMacByAnotherDeviceCanBePutBackToo() started.
+◇ Test savesItsName() started.
+◇ Test aListDeletedHereCanBeBroughtBackFromItsFolder() started.
+◇ Test namesGoBothWays() started.
+◇ Test splittingAHighlightedTaskHighlightsBothHalves() started.
+◇ Test namesAListByItsFirstTask() started.
+◇ Test remembersItsFile() started.
+◇ Test syncsWhenSomethingChangesInTheFolder() started.
+◇ Test givesOldNotesIdsThatStay() started.
+◇ Test opensAnyOtherFileAsANote() started.
+◇ Test skipsAFileThatIsntWhatItsNameSaysOrIsTooBig() started.
+◇ Test takesNoMoreListsThanItHasRoomFor() started.
+◇ Test aListSentHereComesWithItsName() started.
+◇ Test widensTheNumbersPastNinetyNine() started.
+◇ Test namesAListWhatYouCallIt() started.
+◇ Test aCopyDatedInTheFutureHasNoSay() started.
+◇ Test addsAListAnotherDeviceSendsHereAndKeepsItGoneOnceDeleted() started.
+◇ Test saysWhichDeviceTookAListOffThisMac() started.
+◇ Test splitsATaskWhereReturnIsPressed() started.
+◇ Test keepsAnEmptyTaskBeingTypedInWhenChangesComeIn() started.
+◇ Test aChangeThatDoesntShowIsStillTakenIn() started.
+◇ Test saysSoOnceForSeveralLists() started.
+◇ Test tellsAFileTooBigToReadByItsSize() started.
+◇ Test syncableLeavesOutEmptyTasks() started.
+◇ Test saysAgainThatItLeftWhenAnOlderCopyLandsLate() started.
+◇ Test startingToSyncGivesANewIdAndStampsEverything() started.
+◇ Test aCopyJustWrittenIsGivenAWhileBeforeItsWrittenAgain() started.
+◇ Test aListDeletedHereStaysGone() started.
+◇ Test takesTheLatestHighlight() started.
+◇ Test readsOnlyACopyThatsWhatItsNameSays() started.
+◇ Test highlightsStayReadableByOlderVersions() started.
+◇ Test readsOnlyACardThatsWhatItsNameSays() started.
+◇ Test aDeletedTaskStaysDeletedThoughItWasHighlighted() started.
+◇ Test showsOtherDevicesChangesInTheList() started.
+◇ Test keepsAnEmptyTaskWhereItIsWhenChangesComeIn() started.
+◇ Test aFolderThatCouldntBeReadChangesNothing() started.
+◇ Test saysWhichDeviceTookThisOneOff() started.
+◇ Test addsAListAnotherDeviceSendsHere() started.
+◇ Test keepsAnEmptyTaskAfterTheTaskItFollows() started.
+◇ Test stampsARename() started.
+◇ Test aListInTwoFoldersIsAddedOnce() started.
+◇ Test keepsChangesToDifferentTasks() started.
+◇ Test aDateFromTheFutureCantTakeThisDeviceOffAList() started.
+◇ Test putsANewFirstTaskFirst() started.
+◇ Test turnsAMergedCopyBackIntoTheList() started.
+◇ Test emptyTasksStayWhereTheyAreAndArentWritten() started.
+◇ Test whatsDatedInTheFutureLosesToEveryOtherCopy() started.
+◇ Test aLeavingDatedInTheFutureIsWrittenAgainAsNow() started.
+◇ Test forgetsADeletionWhenTheTaskComesBack() started.
+◇ Test leavesAnUnchangedListAlone() started.
+◇ Test writesThisDevicesCopyWhenTheFolderDoesntHaveIt() started.
+◇ Test namesComeFromTheLatestCopyToSayWhen() started.
+◇ Test keepsAHighlightAndAnEditFromDifferentDevices() started.
+◇ Test onlyCountsTheNameFromDevicesTheListGoesTo() started.
+◇ Test showsAHighlightFromTheOtherDevice() started.
+◇ Test runsItsActionForItsOwnKeysOnly() started.
+◇ Test readsTheDevicesCopiesFromAFolder() started.
+◇ Test takenAwayWhenAnotherDeviceTakesThisOneOffTheList() started.
+◇ Test isControlOptionN() started.
+◇ Test aListStartingToSyncDatesItsHighlights() started.
+➜ Test hearsTheRealKeys() skipped.
+◇ Test bringingAListHereJoinsItsDevices() started.
+◇ Test nothingIsWrittenOnceTheFolderHasThisDevicesCopy() started.
+◇ Test isOnUntilItsTurnedOff() started.
+◇ Test takesTheLatestDevices() started.
+◇ Test staysReadableByOlderVersions() started.
+◇ Test listsThatDontSyncAreLeftAlone() started.
+◇ Test saysWhenTheKeysAreTaken() started.
+◇ Test takesOnlyAsManyListsAsItHasRoomFor() started.
+◇ Test takesTheLatestName() started.
+◇ Test ignoresADeviceTheListNoLongerGoesTo() started.
+◇ Test noticesADeviceThatStartsUsingAFolder() started.
+◇ Test showsTheOtherDevicesChangesAndWritesThemBack() started.
+◇ Test showsTheListsInAFolderThatDontComeHere() started.
+◇ Test aCopyFromBeforeNamesDoesntChangeTheName() started.
+◇ Test readsBackWhatItWrites() started.
+◇ Test aHighlightDatedFarAheadHasNoSay() started.
+◇ Test aListSentHereAgainAfterItWasDeletedComesBack() started.
+◇ Test aListOnlyAFutureDateSendsHereIsntAdded() started.
+◇ Test aCopyFromBeforeHighlightsDoesntTakeOneOff() started.
+◇ Test readsACopyThatChangedThoughItsDateDidnt() started.
+◇ Test stampsAHighlight() started.
+◇ Test aListThatCantShowChangesJustNowWaits() started.
+◇ Test leavesOutListsThatDontComeHere() started.
+◇ Test thisDevicesOwnDatesFromTheFutureBecomeNow() started.
+◇ Test keepsATaskEditedAfterItWasDeleted() started.
+◇ Test skipsACopyThatsTooBig() started.
+◇ Test aDeviceThatLeftTheListStaysOffIt() started.
+◇ Test mergingTheSameCopiesTwiceChangesNothing() started.
+◇ Test saysWhatHappenedToAListTakenOffThisDevice() started.
+◇ Test forgetsOldDeletions() started.
+◇ Test takesTheLatestOrderAndFitsInNewTasks() started.
+◇ Test takesTheNameFromAMergedCopy() started.
+◇ Test showsAHighlightFromAnotherDevice() started.
+◇ Test stampsWhatChanged() started.
+◇ Test takesTheLatestChangeToATask() started.
+◇ Test stampsAMoveAsAnOrderChange() started.
+◇ Test showsAnotherDevicesChangeToATaskEmptiedHere() started.
+◇ Test keepsATaskDeletedAfterItsLastChangeDeleted() started.
+◇ Test drawsTheNotesAndLeavesTheRestClear() started.
+◇ Test onlyStampsSyncedLists() started.
+◇ Test isATemplateTheSizeTheMenuBarWants() started.
+◇ Test startsOverWhenTheEditDoesntFit() started.
+◇ Test findsTheLineOfACharacter() started.
+◇ Test keepsUpWithTyping() started.
+◇ Test matchesCountingFromTheTopThroughRandomEdits() started.
+◇ Test aWiderEditThanWasMadeIsFine() started.
+◇ Test aLineBreakTypedBesideAnotherMakesOne() started.
+◇ Test keepsOnlySoManyDeletedNotes() started.
+◇ Test countsLines() started.
+◇ Test startsWithTheNoteFromVersion1() started.
+◇ Test keepsDeletedNotesFor30Days() started.
+◇ Test keepsAFileItCantRead() started.
+◇ Test aTaskWrapsAgainWhenTheNoteIsMadeWider() started.
+◇ Test undoPutsADeletedTaskBackWhereItWas() started.
+◇ Test savesAndLoads() started.
+◇ Test aRightClickHighlightsATask() started.
+◇ Test aDraggedTaskGlowsUntilItsDropped() started.
+◇ Test aHighlightDrawsItsLine() started.
+◇ Test aTaskGlowsWhileItsHeld() started.
+◇ Test readsAnUnsignedFeed() started.
+◇ Test aTaskThatNeverHadAnythingInItJustGoes() started.
+◇ Test aTaskGrowsAsItsTypedPastTheEndOfTheLine() started.
+◇ Test readsTheFeed() started.
+◇ Test theDeleteButtonStaysClearOfTheScrollBar() started.
+◇ Test comparesVersionsAsNumbers() started.
+◇ Test rejectsNonsense() started.
+◇ Test aLongTaskWrapsWithItsCheckboxOnTheFirstLine() started.
+◇ Test aHighlightFromAnotherDeviceLeavesTheTaskBeingEditedAlone() started.
+◇ Test aTaskBeingEditedShowsTheColorsAboveCutCopyAndPaste() started.
+◇ Test aClickOnATaskGlowsUntilTheMouseComesUpAndThenEditsIt() started.
+◇ Test undoBringsBackATaskEmptiedToDeleteItAsItWas() started.
+✔ Test namesANoteByItsFirstLine() passed after 0.092 seconds.
+✔ Test turnsANoteIntoAList() passed after 0.092 seconds.
+✔ Test opensAFileSavedFromAListAsAList() passed after 0.092 seconds.
+✔ Test aNameIsSomethingInIt() passed after 0.092 seconds.
+✔ Test savesHighlights() passed after 0.092 seconds.
+✔ Test writesAListAsLinesOfText() passed after 0.092 seconds.
+✔ Test readsWhatsMissingAsEmpty() passed after 0.092 seconds.
+✔ Test keepsItsNameAsANoteTurnsIntoAList() passed after 0.092 seconds.
+✔ Test savesItsName() passed after 0.092 seconds.
+✔ Test readsTextFilesInAnyEncoding() passed after 0.092 seconds.
+✔ Test namesAListByItsFirstTask() passed after 0.092 seconds.
+✔ Test remembersItsFile() passed after 0.092 seconds.
+✔ Test givesOldNotesIdsThatStay() passed after 0.092 seconds.
+✔ Test opensAnyOtherFileAsANote() passed after 0.092 seconds.
+✔ Test splittingAHighlightedTaskHighlightsBothHalves() passed after 0.092 seconds.
+✔ Test namesAListWhatYouCallIt() passed after 0.092 seconds.
+✔ Test splitsATaskWhereReturnIsPressed() passed after 0.092 seconds.
+✔ Test aChangeThatDoesntShowIsStillTakenIn() passed after 0.092 seconds.
+✔ Test saysSoOnceForSeveralLists() passed after 0.092 seconds.
+✔ Test tellsAFileTooBigToReadByItsSize() passed after 0.092 seconds.
+✔ Test syncableLeavesOutEmptyTasks() passed after 0.092 seconds.
+✔ Test saysAgainThatItLeftWhenAnOlderCopyLandsLate() passed after 0.092 seconds.
+✔ Test startingToSyncGivesANewIdAndStampsEverything() passed after 0.092 seconds.
+✔ Test aCopyJustWrittenIsGivenAWhileBeforeItsWrittenAgain() passed after 0.092 seconds.
+✔ Test numbersLines() passed after 0.092 seconds.
+✔ Test aListDeletedHereStaysGone() passed after 0.092 seconds.
+✔ Test takesTheLatestHighlight() passed after 0.092 seconds.
+✔ Test readsOnlyACopyThatsWhatItsNameSays() passed after 0.092 seconds.
+✔ Test highlightsStayReadableByOlderVersions() passed after 0.092 seconds.
+✔ Test aDeletedTaskStaysDeletedThoughItWasHighlighted() passed after 0.092 seconds.
+✔ Test keepsAnEmptyTaskWhereItIsWhenChangesComeIn() passed after 0.092 seconds.
+✔ Test aFolderThatCouldntBeReadChangesNothing() passed after 0.092 seconds.
+✔ Test readsOnlyACardThatsWhatItsNameSays() passed after 0.092 seconds.
+✔ Test saysWhichDeviceTookThisOneOff() passed after 0.092 seconds.
+✔ Test keepsAnEmptyTaskAfterTheTaskItFollows() passed after 0.092 seconds.
+✔ Test addsAListAnotherDeviceSendsHere() passed after 0.092 seconds.
+✔ Test stampsARename() passed after 0.092 seconds.
+✔ Test keepsChangesToDifferentTasks() passed after 0.092 seconds.
+✔ Test aListInTwoFoldersIsAddedOnce() passed after 0.092 seconds.
+✔ Test putsANewFirstTaskFirst() passed after 0.092 seconds.
+✔ Test turnsAMergedCopyBackIntoTheList() passed after 0.092 seconds.
+✔ Test aDateFromTheFutureCantTakeThisDeviceOffAList() passed after 0.092 seconds.
+✔ Test emptyTasksStayWhereTheyAreAndArentWritten() passed after 0.092 seconds.
+✔ Test whatsDatedInTheFutureLosesToEveryOtherCopy() passed after 0.092 seconds.
+✔ Test aLeavingDatedInTheFutureIsWrittenAgainAsNow() passed after 0.092 seconds.
+✔ Test forgetsADeletionWhenTheTaskComesBack() passed after 0.092 seconds.
+✔ Test leavesAnUnchangedListAlone() passed after 0.092 seconds.
+✔ Test writesThisDevicesCopyWhenTheFolderDoesntHaveIt() passed after 0.092 seconds.
+✔ Test namesComeFromTheLatestCopyToSayWhen() passed after 0.092 seconds.
+✔ Test keepsAHighlightAndAnEditFromDifferentDevices() passed after 0.092 seconds.
+✔ Test onlyCountsTheNameFromDevicesTheListGoesTo() passed after 0.092 seconds.
+✔ Test showsAHighlightFromTheOtherDevice() passed after 0.092 seconds.
+✔ Test takenAwayWhenAnotherDeviceTakesThisOneOffTheList() passed after 0.092 seconds.
+✔ Test aListStartingToSyncDatesItsHighlights() passed after 0.092 seconds.
+✔ Test bringingAListHereJoinsItsDevices() passed after 0.092 seconds.
+✔ Test nothingIsWrittenOnceTheFolderHasThisDevicesCopy() passed after 0.092 seconds.
+✔ Test takesTheLatestDevices() passed after 0.092 seconds.
+✔ Test staysReadableByOlderVersions() passed after 0.092 seconds.
+✔ Test listsThatDontSyncAreLeftAlone() passed after 0.092 seconds.
+✔ Test takesOnlyAsManyListsAsItHasRoomFor() passed after 0.092 seconds.
+✔ Test takesTheLatestName() passed after 0.092 seconds.
+✔ Test ignoresADeviceTheListNoLongerGoesTo() passed after 0.092 seconds.
+✔ Test noticesADeviceThatStartsUsingAFolder() passed after 0.092 seconds.
+✔ Test showsTheOtherDevicesChangesAndWritesThemBack() passed after 0.092 seconds.
+✔ Test showsTheListsInAFolderThatDontComeHere() passed after 0.092 seconds.
+✔ Test aCopyFromBeforeNamesDoesntChangeTheName() passed after 0.092 seconds.
+✔ Test readsBackWhatItWrites() passed after 0.092 seconds.
+✔ Test aHighlightDatedFarAheadHasNoSay() passed after 0.092 seconds.
+✔ Test aListSentHereAgainAfterItWasDeletedComesBack() passed after 0.092 seconds.
+✔ Test aListOnlyAFutureDateSendsHereIsntAdded() passed after 0.092 seconds.
+✔ Test aCopyFromBeforeHighlightsDoesntTakeOneOff() passed after 0.092 seconds.
+✔ Test readsTheDevicesCopiesFromAFolder() passed after 0.092 seconds.
+✔ Test stampsAHighlight() passed after 0.092 seconds.
+✔ Test aListThatCantShowChangesJustNowWaits() passed after 0.092 seconds.
+✔ Test leavesOutListsThatDontComeHere() passed after 0.092 seconds.
+✔ Test thisDevicesOwnDatesFromTheFutureBecomeNow() passed after 0.092 seconds.
+✔ Test keepsATaskEditedAfterItWasDeleted() passed after 0.092 seconds.
+✔ Test readsACopyThatChangedThoughItsDateDidnt() passed after 0.092 seconds.
+✔ Test aDeviceThatLeftTheListStaysOffIt() passed after 0.092 seconds.
+✔ Test mergingTheSameCopiesTwiceChangesNothing() passed after 0.092 seconds.
+✔ Test saysWhatHappenedToAListTakenOffThisDevice() passed after 0.092 seconds.
+✔ Test forgetsOldDeletions() passed after 0.092 seconds.
+✔ Test takesTheLatestOrderAndFitsInNewTasks() passed after 0.092 seconds.
+✔ Test takesTheNameFromAMergedCopy() passed after 0.092 seconds.
+✔ Test showsAHighlightFromAnotherDevice() passed after 0.092 seconds.
+✔ Test stampsWhatChanged() passed after 0.092 seconds.
+✔ Test takesTheLatestChangeToATask() passed after 0.092 seconds.
+✔ Test stampsAMoveAsAnOrderChange() passed after 0.092 seconds.
+✔ Test showsAnotherDevicesChangeToATaskEmptiedHere() passed after 0.092 seconds.
+✔ Test keepsATaskDeletedAfterItsLastChangeDeleted() passed after 0.092 seconds.
+✔ Test onlyStampsSyncedLists() passed after 0.092 seconds.
+✔ Test startsOverWhenTheEditDoesntFit() passed after 0.092 seconds.
+✔ Test findsTheLineOfACharacter() passed after 0.092 seconds.
+✔ Test keepsUpWithTyping() passed after 0.092 seconds.
+✔ Test widensTheNumbersPastNinetyNine() passed after 0.093 seconds.
+✔ Test aWiderEditThanWasMadeIsFine() passed after 0.092 seconds.
+✔ Test aLineBreakTypedBesideAnotherMakesOne() passed after 0.092 seconds.
+✔ Test keepsOnlySoManyDeletedNotes() passed after 0.092 seconds.
+✔ Test countsLines() passed after 0.092 seconds.
+✔ Test startsWithTheNoteFromVersion1() passed after 0.092 seconds.
+✔ Test keepsDeletedNotesFor30Days() passed after 0.092 seconds.
+✔ Test keepsAFileItCantRead() passed after 0.092 seconds.
+✔ Test savesAndLoads() passed after 0.092 seconds.
+✔ Test readsAnUnsignedFeed() passed after 0.092 seconds.
+✔ Test readsTheFeed() passed after 0.092 seconds.
+✔ Test comparesVersionsAsNumbers() passed after 0.092 seconds.
+✔ Test rejectsNonsense() passed after 0.092 seconds.
+✔ Suite NoteTests passed after 0.095 seconds.
+✔ Suite NoteStoreTests passed after 0.095 seconds.
+✔ Suite UpdaterTests passed after 0.095 seconds.
+✔ Test matchesCountingFromTheTopThroughRandomEdits() passed after 0.109 seconds.
+✔ Suite LineIndexTests passed after 0.112 seconds.
+✔ Test skipsACopyThatsTooBig() passed after 0.158 seconds.
+✔ Suite SyncPassTests passed after 0.160 seconds.
+✔ Test showsOtherDevicesChangesInTheList() passed after 0.265 seconds.
+✔ Suite SyncTests passed after 0.267 seconds.
+✔ Test typingNamesItsOwnTab() passed after 1.892 seconds.
+✔ Test puttingBackNeedsRoomOrAnEmptyNote() passed after 1.918 seconds.
+✔ Test aDeletedTabGoesToRecentlyDeletedAndCanBePutBack() passed after 1.933 seconds.
+✔ Test aTextTabsNameIsItsNotesTitle() passed after 1.936 seconds.
+✔ Test aNamedListStartsSyncingWithItsName() passed after 1.937 seconds.
+✔ Test eachTabKeepsItsOwnUndo() passed after 1.939 seconds.
+✔ Test aTabsUndoGoesWithItWhenANoteBecomesAList() passed after 1.940 seconds.
+✔ Test savingWhatsAlreadySavedWritesNothing() passed after 1.940 seconds.
+✔ Test aListTakenOffThisMacByAnotherDeviceCanBePutBackToo() passed after 1.945 seconds.
+✔ Suite NoteWindowTests passed after 1.946 seconds.
+✔ Test runsItsActionForItsOwnKeysOnly() passed after 1.973 seconds.
+✔ Test isControlOptionN() passed after 1.973 seconds.
+✔ Test isOnUntilItsTurnedOff() passed after 1.973 seconds.
+✔ Test saysWhenTheKeysAreTaken() passed after 1.973 seconds.
+✔ Test drawsTheNotesAndLeavesTheRestClear() passed after 1.973 seconds.
+✔ Test isATemplateTheSizeTheMenuBarWants() passed after 1.973 seconds.
+✔ Test aTaskWrapsAgainWhenTheNoteIsMadeWider() passed after 1.973 seconds.
+✔ Suite MenuBarIconTests passed after 1.975 seconds.
+✔ Test undoPutsADeletedTaskBackWhereItWas() passed after 1.973 seconds.
+✔ Test aDraggedTaskGlowsUntilItsDropped() passed after 1.973 seconds.
+✔ Suite HotKeyTests passed after 1.975 seconds.
+✔ Test aRightClickHighlightsATask() passed after 1.973 seconds.
+✔ Test aHighlightDrawsItsLine() passed after 1.975 seconds.
+✔ Test aTaskGlowsWhileItsHeld() passed after 1.975 seconds.
+✔ Test aTaskThatNeverHadAnythingInItJustGoes() passed after 1.975 seconds.
+✔ Test aTaskGrowsAsItsTypedPastTheEndOfTheLine() passed after 1.975 seconds.
+✔ Test aLongTaskWrapsWithItsCheckboxOnTheFirstLine() passed after 1.975 seconds.
+✔ Test theDeleteButtonStaysClearOfTheScrollBar() passed after 1.975 seconds.
+✔ Test aHighlightFromAnotherDeviceLeavesTheTaskBeingEditedAlone() passed after 1.976 seconds.
+✔ Test aTaskBeingEditedShowsTheColorsAboveCutCopyAndPaste() passed after 1.976 seconds.
+✔ Test aClickOnATaskGlowsUntilTheMouseComesUpAndThenEditsIt() passed after 1.976 seconds.
+✔ Test undoBringsBackATaskEmptiedToDeleteItAsItWas() passed after 1.976 seconds.
+✔ Suite TodoListTests passed after 1.979 seconds.
+✔ Test aListSentHereComesWithItsName() passed after 2.003 seconds.
+✔ Test aCopyDatedInTheFutureHasNoSay() passed after 2.032 seconds.
+✔ Test thisMacsOwnDatesFromTheFutureBecomeNow() passed after 2.035 seconds.
+✔ Test saysWhichDeviceTookAListOffThisMac() passed after 2.060 seconds.
+✔ Test keepsAnEmptyTaskBeingTypedInWhenChangesComeIn() passed after 2.071 seconds.
+✔ Test aListThisMacLeftStaysGoneTheNextTimeYANAOpens() passed after 2.077 seconds.
+✔ Test skipsAFileThatIsntWhatItsNameSaysOrIsTooBig() passed after 2.082 seconds.
+✔ Test saysWhenItsFolderCantBeReadAndWhenItLastSynced() passed after 2.088 seconds.
+✔ Test offersADeviceThatStartsUsingTheFolderTheListsThatSyncThere() passed after 2.098 seconds.
+✔ Test syncsBothWaysWithTheCursorLeftInATask() passed after 2.106 seconds.
+✔ Test addsAListAnotherDeviceSendsHereAndKeepsItGoneOnceDeleted() passed after 2.118 seconds.
+✔ Test showsTheListsInAFolderAndBringsOneHere() passed after 2.165 seconds.
+✔ Test namesGoBothWays() passed after 2.197 seconds.
+✔ Test aListDeletedHereCanBeBroughtBackFromItsFolder() passed after 2.203 seconds.
+✔ Test syncsWhenSomethingChangesInTheFolder() passed after 2.281 seconds.
+✔ Test takesNoMoreListsThanItHasRoomFor() passed after 2.463 seconds.
+✔ Suite ListSyncTests passed after 2.464 seconds.
+✔ Test run with 156 tests in 11 suites passed after 2.464 seconds.

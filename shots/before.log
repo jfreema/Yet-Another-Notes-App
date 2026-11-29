@@ -1,0 +1,74 @@
+[0/1] Planning build
+Building for debugging...
+[0/8] Write sources
+[2/8] Write swift-version-7974D3F7F03D5E95.txt
+[4/23] Compiling YANA AppDelegate.swift
+[5/23] Compiling YANA FolderWatcher.swift
+[6/23] Compiling YANA HotKey.swift
+[7/23] Compiling YANA LineIndex.swift
+[8/23] Compiling YANA LineNumbers.swift
+[9/23] Compiling YANA ListSync.swift
+[10/23] Compiling YANA MainMenu.swift
+[11/29] Emitting module YANA
+[12/29] Compiling YANA MenuBarIcon.swift
+[13/29] Compiling YANA Note.swift
+[14/29] Compiling YANA NoteStore.swift
+[15/29] Compiling YANA NoteWindow.swift
+[16/29] Compiling YANA Pages.swift
+[17/29] Compiling YANA SyncFormat.swift
+[18/29] Compiling YANA SyncModel.swift
+[19/29] Compiling YANA SyncPass.swift
+[20/29] Compiling YANA SyncSheet.swift
+[21/29] Compiling YANA TabBar.swift
+[22/29] Compiling YANA TodoList.swift
+[23/29] Compiling YANA Updater.swift
+[24/29] Compiling YANA YANA.swift
+[24/29] Write Objects.LinkFileList
+[25/29] Linking YANA
+[26/29] Applying YANA
+[28/38] Compiling YANATests HotKeyTests.swift
+[29/38] Compiling YANATests LineIndexTests.swift
+[30/38] Compiling YANATests ListSyncTests.swift
+[31/38] Compiling YANATests MenuBarIconTests.swift
+[32/38] Compiling YANATests NoteTests.swift
+[33/38] Compiling YANATests NoteWindowTests.swift
+[34/38] Compiling YANATests ShotTests.swift
+[35/38] Compiling YANATests SyncPassTests.swift
+[36/38] Emitting module YANATests
+[37/41] Compiling YANATests SyncTests.swift
+[38/41] Compiling YANATests TodoListTests.swift
+[39/41] Compiling YANATests UpdaterTests.swift
+[40/43] Compiling YANAPackageTests runner.swift
+[41/43] Emitting module YANAPackageTests
+[41/43] Write Objects.LinkFileList
+[42/43] Linking YANAPackageTests
+Build complete! (15.54s)
+Test Suite 'Selected tests' started at 2026-11-29 05:10:14.977.
+Test Suite 'YANAPackageTests.xctest' started at 2026-11-29 05:10:14.979.
+Test Suite 'YANAPackageTests.xctest' passed at 2026-11-29 05:10:14.979.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-11-29 05:10:14.979.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: arm64e-apple-macos14.0
+◇ Suite ShotTests started.
+◇ Test shots() started.
+SHOT before light fuel: row (0.0, 194.0, 357.0, 19.0), subviews [NSTextField, NSButton, YANA.TaskField, NSButton] z 0.0
+SHOT before light kit: row (0.0, 118.0, 357.0, 19.0), subviews [NSTextField, NSButton, YANA.TaskField, NSButton] z 0.0
+SHOT screencapture before-light-held-fuel-screen.png ended 0
+SHOT screencapture before-light-dragged-fuel-screen.png ended 0
+SHOT screencapture before-light-held-kit-screen.png ended 0
+SHOT before dark fuel: row (0.0, 194.0, 357.0, 19.0), subviews [NSTextField, NSButton, YANA.TaskField, NSButton] z 0.0
+SHOT before dark kit: row (0.0, 118.0, 357.0, 19.0), subviews [NSTextField, NSButton, YANA.TaskField, NSButton] z 0.0
+SHOT screencapture before-dark-held-fuel-screen.png ended 0
+SHOT screencapture before-dark-dragged-fuel-screen.png ended 0
+SHOT screencapture before-dark-held-kit-screen.png ended 0
+SHOT before sticky fuel: row (0.0, 271.0, 340.0, 27.0), subviews [NSTextField, NSButton, YANA.TaskField, NSButton] z 0.0
+SHOT before sticky kit: row (0.0, 163.0, 340.0, 27.0), subviews [NSTextField, NSButton, YANA.TaskField, NSButton] z 0.0
+SHOT screencapture before-sticky-held-fuel-screen.png ended 0
+SHOT screencapture before-sticky-dragged-fuel-screen.png ended 0
+SHOT screencapture before-sticky-held-kit-screen.png ended 0
+✔ Test shots() passed after 11.161 seconds.
+✔ Suite ShotTests passed after 11.161 seconds.
+✔ Test run with 1 test in 1 suite passed after 11.161 seconds.
