@@ -56,6 +56,13 @@ The Mac app must build with the Command Line Tools alone, without Xcode. YANA fo
 - **An accessory app still needs a main menu** for ⌘C, ⌘V, ⌘Z and the rest to work in the note.
 - **A task's text doesn't take a click until it's being edited.** `ToDoRow.hitTest` sends the click to the row, and
   `TodoList.track` turns it into editing on mouse up, or a drag once the mouse moves.
+- **A task glows while the mouse is down on it** (`ToDoRow.isGrabbed`), from the press to the mouse coming up, since
+  that's when a drag would move it. The glow is a `GrabGlow`, an accent-colored outline round `highlightFrame` drawn
+  with a shadow, made the first time it's needed. It's a subview behind the checkbox and text, bigger than the row so
+  the glow spreads past it, and the row's layer goes in front of the other rows (`zPosition`) while it's held, so a
+  highlighted neighbor doesn't cover it. A dragged task is tinted too (`isLifted`), inside the same rounded line. Tests
+  hand `track(_:from:next:)` the mouse events themselves: posting them to the app's queue for `nextEvent` took the
+  whole test run down on the runner, with no message.
 - **Return in a task opens a new one next to it** (`TodoList.control(_:textView:doCommandBy:)`, splitting at the cursor
   with `ToDo.split`), and editing it waits a turn for the field editor to finish the Return. A task left empty is
   deleted when its editing ends, and Return in an empty task goes to adding one at the bottom.

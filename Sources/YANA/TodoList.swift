@@ -488,14 +488,25 @@ final class TodoList: NSView, NotePage, NSTextFieldDelegate {
         focus()
     }
 
-    /// A click on a task edits it, and a drag moves it
+    /// A click on a task edits it, and a drag moves it. The task glows while the mouse is down on it, so it's plain
+    /// that it's held and a drag would move it.
     func track(_ row: ToDoRow, from event: NSEvent) {
         guard let window else { return }
+        track(row, from: event) { window.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]) }
+    }
+
+    /// Follows the mouse from `event`, the press on `row`. `next` waits for it to move or come up, and tests stand in
+    /// for it.
+    func track(_ row: ToDoRow, from event: NSEvent, next: () -> NSEvent?) {
         let start = event.locationInWindow
         var dragging = false
         tracking = true
-        defer { tracking = false }
-        while let next = window.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]), next.type == .leftMouseDragged {
+        row.isGrabbed = true
+        defer {
+            row.isGrabbed = false
+            tracking = false
+        }
+        while let next = next(), next.type == .leftMouseDragged {
             if !dragging {
                 guard hypot(next.locationInWindow.x - start.x, next.locationInWindow.y - start.y) > 3 else { continue }
                 dragging = true
@@ -567,16 +578,39 @@ final class ToDoRow: NSView {
     /// the scroll bar with room to spare.
     static let deleteInset: CGFloat = 16
 
-    /// How round the corners of its highlight are, and of the tint it has while it's dragged
-    private static let corner: CGFloat = 4
+    /// How round the corners of its highlight are, and of its outline and tint while it's held
+    static let corner: CGFloat = 4
+
+    /// The glowing outline round it while it's held, made the first time it's needed
+    private var glow: GrabGlow?
+
+    /// Outlined in a glow while the mouse is down on it, which is when a drag would move it up or down, so it's plain
+    /// that it's held. It's in front of the tasks either side while it is, so the glow shows over them.
+    var isGrabbed = false {
+        didSet {
+            guard isGrabbed != oldValue else { return }
+            if isGrabbed, glow == nil {
+                let made = GrabGlow()
+                // Behind the checkbox and the text, and in front of the highlight
+                addSubview(made, positioned: .below, relativeTo: nil)
+                glow = made
+            }
+            glow?.frame = glowFrame
+            glow?.isHidden = !isGrabbed
+            wantsLayer = true
+            layer?.zPosition = isGrabbed ? 1 : 0
+        }
+    }
+
+    /// Whether its glowing outline shows
+    var isGlowing: Bool { glow.map { !$0.isHidden } ?? false }
+
+    /// Where its glowing outline is: round its highlight, with room for the glow on every side
+    var glowFrame: NSRect { highlightFrame.insetBy(dx: -GrabGlow.spread, dy: -GrabGlow.spread) }
 
     /// Tints it while it's being dragged
     var isLifted = false {
-        didSet {
-            wantsLayer = true
-            layer?.cornerRadius = Self.corner
-            layer?.backgroundColor = isLifted ? NSColor.controlAccentColor.withAlphaComponent(0.15).cgColor : nil
-        }
+        didSet { needsDisplay = true }
     }
 
     init(item: ToDo, look: Look) {
@@ -689,9 +723,20 @@ final class ToDoRow: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        guard let highlight = item.highlight else { return }
-        look.color(of: highlight).setFill()
-        NSBezierPath(roundedRect: highlightFrame, xRadius: Self.corner, yRadius: Self.corner).fill()
+        let line = NSBezierPath(roundedRect: highlightFrame, xRadius: Self.corner, yRadius: Self.corner)
+        if let highlight = item.highlight {
+            look.color(of: highlight).setFill()
+            line.fill()
+        }
+        if isLifted {
+            NSColor.controlAccentColor.withAlphaComponent(0.15).setFill()
+            line.fill()
+        }
+    }
+
+    override func layout() {
+        super.layout()
+        glow?.frame = glowFrame
     }
 
     /// The light and dark colors are different, and drawn again when the note changes between them
@@ -723,6 +768,46 @@ final class ToDoRow: NSView {
 
     @objc private func deleteClicked(_ sender: NSButton) {
         list?.remove(self)
+    }
+}
+
+/// The glowing outline round a task while the mouse is down on it, in the accent color. It's bigger than the outline,
+/// so the glow can spread past it on every side, past the task's own edges, and it takes no clicks.
+@MainActor
+final class GrabGlow: NSView {
+    /// How far the glow spreads past the outline, which is how far this reaches past it on each side
+    static let spread: CGFloat = 6
+    /// How thick the outline is
+    static let thickness: CGFloat = 2
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        setAccessibilityElement(false)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not used")
+    }
+
+    /// Where the outline is: its middle runs round the edge of the task's highlight
+    var outline: NSRect { bounds.insetBy(dx: Self.spread, dy: Self.spread) }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let path = NSBezierPath(roundedRect: outline, xRadius: ToDoRow.corner, yRadius: ToDoRow.corner)
+        path.lineWidth = Self.thickness
+        let glow = NSShadow()
+        glow.shadowColor = .controlAccentColor
+        glow.shadowBlurRadius = Self.spread
+        glow.shadowOffset = .zero
+        NSGraphicsContext.saveGraphicsState()
+        glow.set()
+        NSColor.controlAccentColor.setStroke()
+        // Twice, for a brighter glow
+        path.stroke()
+        path.stroke()
+        NSGraphicsContext.restoreGraphicsState()
     }
 }
 

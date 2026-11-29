@@ -268,6 +268,124 @@ struct TodoListTests {
         }
     }
 
+    // MARK: Holding and dragging
+
+    /// A mouse event at `point` in `window`
+    private func mouse(_ type: NSEvent.EventType, at point: NSPoint, in window: NSWindow) throws -> NSEvent {
+        try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
+                                        timestamp: ProcessInfo.processInfo.systemUptime,
+                                        windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                                        clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1))
+    }
+
+    /// Hands `TodoList.track` the mouse events one at a time, as the mouse would, and notes whether the task glows
+    /// each time the list waits for the next
+    private final class Mouse {
+        var events: [NSEvent]
+        var glowing: [Bool] = []
+        var lifted: [Bool] = []
+
+        init(_ events: [NSEvent]) {
+            self.events = events
+        }
+
+        @MainActor func next(watching row: ToDoRow) -> NSEvent? {
+            glowing.append(row.isGlowing)
+            lifted.append(row.isLifted)
+            return events.isEmpty ? nil : events.removeFirst()
+        }
+    }
+
+    /// The middle of a task's text, in its window
+    private func middle(of row: ToDoRow) -> NSPoint {
+        row.convert(NSPoint(x: row.field.frame.midX, y: row.field.frame.midY), to: nil)
+    }
+
+    /// How opaque a view's drawing is at a point in it
+    private func opacity(at point: NSPoint, in view: NSView) throws -> CGFloat {
+        let rep = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: rep)
+        let scale = CGFloat(rep.pixelsWide) / view.bounds.width
+        // The picture's rows go down from the top
+        let y = view.isFlipped ? point.y : view.bounds.height - point.y
+        return rep.colorAt(x: Int(point.x * scale), y: Int(y * scale))?.alphaComponent ?? 0
+    }
+
+    @Test func aTaskGlowsWhileItsHeld() throws {
+        let list = TodoList(items: [ToDo(text: "Milk"), ToDo(text: "Eggs", highlight: .green), ToDo(text: "Bread")])
+        _ = show(list)
+        let eggs = try #require(row("Eggs", in: list))
+        #expect(!eggs.isGlowing)
+
+        eggs.isGrabbed = true
+        #expect(eggs.isGlowing)
+        // Behind the checkbox and the text
+        let glow = try #require(eggs.subviews.first as? GrabGlow)
+        // The outline runs round the highlight, and the glow spreads past the task's top and bottom
+        #expect(glow.convert(glow.outline, to: eggs) == eggs.highlightFrame)
+        #expect(glow.frame.minY < eggs.bounds.minY && glow.frame.maxY > eggs.bounds.maxY)
+        // It takes no clicks: a click on the task still goes to the task, so it can be dragged
+        let text = eggs.convert(NSPoint(x: eggs.field.frame.midX, y: eggs.field.frame.midY), to: eggs.superview)
+        #expect(eggs.hitTest(text) === eggs)
+        // In front of the tasks either side, so the glow shows over them
+        for other in rows(in: list) where other !== eggs {
+            #expect((other.layer?.zPosition ?? 0) < (eggs.layer?.zPosition ?? 0))
+        }
+
+        // It glows past the outline, and leaves the middle of the task clear
+        let outline = glow.outline
+        let past = try opacity(at: NSPoint(x: outline.midX, y: outline.maxY + GrabGlow.spread / 2), in: glow)
+        let inside = try opacity(at: NSPoint(x: outline.midX, y: outline.midY), in: glow)
+        #expect(past > 0.1)
+        #expect(inside < 0.05)
+
+        eggs.isGrabbed = false
+        #expect(!eggs.isGlowing)
+        #expect((eggs.layer?.zPosition ?? 0) == 0)
+    }
+
+    @Test func aClickOnATaskGlowsUntilTheMouseComesUpAndThenEditsIt() throws {
+        let list = TodoList(items: [ToDo(text: "Milk"), ToDo(text: "Eggs")])
+        let window = show(list)
+        let milk = try #require(row("Milk", in: list))
+        let point = middle(of: milk)
+        let hand = Mouse([try mouse(.leftMouseUp, at: point, in: window)])
+        list.track(milk, from: try mouse(.leftMouseDown, at: point, in: window)) { hand.next(watching: milk) }
+
+        // It glowed while the mouse was down, without the tint a drag gives it
+        #expect(hand.glowing == [true])
+        #expect(hand.lifted == [false])
+        // Then it's being edited, and doesn't glow
+        #expect(milk.field.currentEditor() != nil)
+        #expect(!milk.isGlowing)
+        #expect(!list.isDragging)
+    }
+
+    @Test func aDraggedTaskGlowsUntilItsDropped() throws {
+        let list = TodoList(items: [ToDo(text: "Milk"), ToDo(text: "Eggs"), ToDo(text: "Bread")])
+        let window = show(list)
+        let milk = try #require(row("Milk", in: list))
+        let bread = try #require(row("Bread", in: list))
+        let start = middle(of: milk)
+        // Below the middle of the last task
+        let end = bread.convert(NSPoint(x: bread.field.frame.midX, y: bread.isFlipped ? bread.bounds.maxY - 1 : 1),
+                                to: nil)
+        let hand = Mouse([try mouse(.leftMouseDragged, at: start, in: window),
+                          try mouse(.leftMouseDragged, at: end, in: window),
+                          try mouse(.leftMouseUp, at: end, in: window)])
+        list.track(milk, from: try mouse(.leftMouseDown, at: start, in: window)) { hand.next(watching: milk) }
+
+        #expect(list.note.items.map(\.text) == ["Eggs", "Bread", "Milk"])
+        // It glowed from the press, and was tinted too once it moved
+        #expect(hand.glowing == [true, true, true])
+        #expect(hand.lifted == [false, false, true])
+        // Once it's dropped it's back as it was, and not being edited
+        #expect(!milk.isGlowing)
+        #expect(!milk.isLifted)
+        #expect((milk.layer?.zPosition ?? 0) == 0)
+        #expect(milk.field.currentEditor() == nil)
+    }
+
     @Test func aTaskThatNeverHadAnythingInItJustGoes() throws {
         let list = TodoList(items: [ToDo(text: "Milk"), ToDo(text: "")])
         _ = show(list)
