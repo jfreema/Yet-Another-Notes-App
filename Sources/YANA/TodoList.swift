@@ -492,6 +492,12 @@ final class TodoList: NSView, NotePage, NSTextFieldDelegate {
     /// that it's held and a drag would move it.
     func track(_ row: ToDoRow, from event: NSEvent) {
         guard let window else { return }
+        track(row, from: event) { window.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]) }
+    }
+
+    /// Follows the mouse from `event`, the press on `row`. `next` waits for it to move or come up, and tests stand in
+    /// for it.
+    func track(_ row: ToDoRow, from event: NSEvent, next: () -> NSEvent?) {
         let start = event.locationInWindow
         var dragging = false
         tracking = true
@@ -500,7 +506,7 @@ final class TodoList: NSView, NotePage, NSTextFieldDelegate {
             row.isGrabbed = false
             tracking = false
         }
-        while let next = window.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]), next.type == .leftMouseDragged {
+        while let next = next(), next.type == .leftMouseDragged {
             if !dragging {
                 guard hypot(next.locationInWindow.x - start.x, next.locationInWindow.y - start.y) > 3 else { continue }
                 dragging = true

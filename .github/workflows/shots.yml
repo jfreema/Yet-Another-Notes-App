@@ -23,8 +23,17 @@ jobs:
       - name: Test
         timeout-minutes: 15
         run: |
+          set -o pipefail
           mkdir -p shots
-          swift test --skip ShotTests 2>&1 | tee shots/test.log
+          status=0
+          for test in aTaskGlowsWhileItsHeld aClickOnATaskGlows aDraggedTaskGlows; do
+            swift test --filter "TodoListTests.$test" 2>&1 | tee -a shots/test-new.log || { echo "SHOT $test exited $?"; status=1; }
+          done
+          swift test --skip ShotTests 2>&1 | tee shots/test.log || { echo "SHOT full run exited $?"; status=1; }
+          ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -5 | while read -r report; do
+            echo "== $report"; head -c 6000 ~/Library/Logs/DiagnosticReports/"$report"
+          done > shots/crashes.txt
+          exit $status
 
       - name: After
         if: always()

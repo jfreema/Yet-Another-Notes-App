@@ -278,15 +278,22 @@ struct TodoListTests {
                                         clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1))
     }
 
-    /// Puts mouse events in the queue, as if the mouse made them, for `TodoList.track` to take. False if they can't be
-    /// taken back out, so a test doesn't wait for ever on them.
-    private func post(_ events: [NSEvent]) -> Bool {
-        let app = NSApplication.shared
-        for event in events {
-            app.postEvent(event, atStart: false)
+    /// Hands `TodoList.track` the mouse events one at a time, as the mouse would, and notes whether the task glows
+    /// each time the list waits for the next
+    private final class Mouse {
+        var events: [NSEvent]
+        var glowing: [Bool] = []
+        var lifted: [Bool] = []
+
+        init(_ events: [NSEvent]) {
+            self.events = events
         }
-        return app.nextEvent(matching: [.leftMouseDragged, .leftMouseUp], until: Date(timeIntervalSinceNow: 2),
-                             inMode: .eventTracking, dequeue: false) != nil
+
+        @MainActor func next(watching row: ToDoRow) -> NSEvent? {
+            glowing.append(row.isGlowing)
+            lifted.append(row.isLifted)
+            return events.isEmpty ? nil : events.removeFirst()
+        }
     }
 
     /// The middle of a task's text, in its window
@@ -337,42 +344,42 @@ struct TodoListTests {
         #expect((eggs.layer?.zPosition ?? 0) == 0)
     }
 
-    @Test func aClickOnATaskEditsItAndItStopsGlowing() throws {
+    @Test func aClickOnATaskGlowsUntilTheMouseComesUpAndThenEditsIt() throws {
         let list = TodoList(items: [ToDo(text: "Milk"), ToDo(text: "Eggs")])
         let window = show(list)
         let milk = try #require(row("Milk", in: list))
         let point = middle(of: milk)
-        let down = try mouse(.leftMouseDown, at: point, in: window)
-        guard post([try mouse(.leftMouseUp, at: point, in: window)]) else {
-            Issue.record("The mouse events can't be taken from the queue")
-            return
-        }
-        list.track(milk, from: down)
+        let hand = Mouse([try mouse(.leftMouseUp, at: point, in: window)])
+        list.track(milk, from: try mouse(.leftMouseDown, at: point, in: window)) { hand.next(watching: milk) }
 
+        // It glowed while the mouse was down, without the tint a drag gives it
+        #expect(hand.glowing == [true])
+        #expect(hand.lifted == [false])
+        // Then it's being edited, and doesn't glow
         #expect(milk.field.currentEditor() != nil)
         #expect(!milk.isGlowing)
         #expect(!list.isDragging)
     }
 
-    @Test func aDraggedTaskStopsGlowingWhenItsDropped() throws {
+    @Test func aDraggedTaskGlowsUntilItsDropped() throws {
         let list = TodoList(items: [ToDo(text: "Milk"), ToDo(text: "Eggs"), ToDo(text: "Bread")])
         let window = show(list)
         let milk = try #require(row("Milk", in: list))
         let bread = try #require(row("Bread", in: list))
-        let down = try mouse(.leftMouseDown, at: middle(of: milk), in: window)
+        let start = middle(of: milk)
         // Below the middle of the last task
         let end = bread.convert(NSPoint(x: bread.field.frame.midX, y: bread.isFlipped ? bread.bounds.maxY - 1 : 1),
                                 to: nil)
-        guard post([try mouse(.leftMouseDragged, at: end, in: window), try mouse(.leftMouseUp, at: end, in: window)])
-        else {
-            Issue.record("The mouse events can't be taken from the queue")
-            return
-        }
-        list.track(milk, from: down)
+        let hand = Mouse([try mouse(.leftMouseDragged, at: start, in: window),
+                          try mouse(.leftMouseDragged, at: end, in: window),
+                          try mouse(.leftMouseUp, at: end, in: window)])
+        list.track(milk, from: try mouse(.leftMouseDown, at: start, in: window)) { hand.next(watching: milk) }
 
         #expect(list.note.items.map(\.text) == ["Eggs", "Bread", "Milk"])
-        // It had its glowing outline while it was held, and lets go of it once it's dropped
-        #expect(milk.subviews.contains { $0 is GrabGlow })
+        // It glowed from the press, and was tinted too once it moved
+        #expect(hand.glowing == [true, true, true])
+        #expect(hand.lifted == [false, false, true])
+        // Once it's dropped it's back as it was, and not being edited
         #expect(!milk.isGlowing)
         #expect(!milk.isLifted)
         #expect((milk.layer?.zPosition ?? 0) == 0)
