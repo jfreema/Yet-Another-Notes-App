@@ -268,6 +268,117 @@ struct TodoListTests {
         }
     }
 
+    // MARK: Holding and dragging
+
+    /// A mouse event at `point` in `window`
+    private func mouse(_ type: NSEvent.EventType, at point: NSPoint, in window: NSWindow) throws -> NSEvent {
+        try #require(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
+                                        timestamp: ProcessInfo.processInfo.systemUptime,
+                                        windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                                        clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1))
+    }
+
+    /// Puts mouse events in the queue, as if the mouse made them, for `TodoList.track` to take. False if they can't be
+    /// taken back out, so a test doesn't wait for ever on them.
+    private func post(_ events: [NSEvent]) -> Bool {
+        let app = NSApplication.shared
+        for event in events {
+            app.postEvent(event, atStart: false)
+        }
+        return app.nextEvent(matching: [.leftMouseDragged, .leftMouseUp], until: Date(timeIntervalSinceNow: 2),
+                             inMode: .eventTracking, dequeue: false) != nil
+    }
+
+    /// The middle of a task's text, in its window
+    private func middle(of row: ToDoRow) -> NSPoint {
+        row.convert(NSPoint(x: row.field.frame.midX, y: row.field.frame.midY), to: nil)
+    }
+
+    /// How opaque a view's drawing is at a point in it
+    private func opacity(at point: NSPoint, in view: NSView) throws -> CGFloat {
+        let rep = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: rep)
+        let scale = CGFloat(rep.pixelsWide) / view.bounds.width
+        // The picture's rows go down from the top
+        let y = view.isFlipped ? point.y : view.bounds.height - point.y
+        return rep.colorAt(x: Int(point.x * scale), y: Int(y * scale))?.alphaComponent ?? 0
+    }
+
+    @Test func aTaskGlowsWhileItsHeld() throws {
+        let list = TodoList(items: [ToDo(text: "Milk"), ToDo(text: "Eggs", highlight: .green), ToDo(text: "Bread")])
+        _ = show(list)
+        let eggs = try #require(row("Eggs", in: list))
+        #expect(!eggs.isGlowing)
+
+        eggs.isGrabbed = true
+        #expect(eggs.isGlowing)
+        // Behind the checkbox and the text
+        let glow = try #require(eggs.subviews.first as? GrabGlow)
+        // The outline runs round the highlight, and the glow spreads past the task's top and bottom
+        #expect(glow.convert(glow.outline, to: eggs) == eggs.highlightFrame)
+        #expect(glow.frame.minY < eggs.bounds.minY && glow.frame.maxY > eggs.bounds.maxY)
+        // It takes no clicks: a click on the task still goes to the task, so it can be dragged
+        let text = eggs.convert(NSPoint(x: eggs.field.frame.midX, y: eggs.field.frame.midY), to: eggs.superview)
+        #expect(eggs.hitTest(text) === eggs)
+        // In front of the tasks either side, so the glow shows over them
+        for other in rows(in: list) where other !== eggs {
+            #expect((other.layer?.zPosition ?? 0) < (eggs.layer?.zPosition ?? 0))
+        }
+
+        // It glows past the outline, and leaves the middle of the task clear
+        let outline = glow.outline
+        let past = try opacity(at: NSPoint(x: outline.midX, y: outline.maxY + GrabGlow.spread / 2), in: glow)
+        let inside = try opacity(at: NSPoint(x: outline.midX, y: outline.midY), in: glow)
+        #expect(past > 0.1)
+        #expect(inside < 0.05)
+
+        eggs.isGrabbed = false
+        #expect(!eggs.isGlowing)
+        #expect((eggs.layer?.zPosition ?? 0) == 0)
+    }
+
+    @Test func aClickOnATaskEditsItAndItStopsGlowing() throws {
+        let list = TodoList(items: [ToDo(text: "Milk"), ToDo(text: "Eggs")])
+        let window = show(list)
+        let milk = try #require(row("Milk", in: list))
+        let point = middle(of: milk)
+        let down = try mouse(.leftMouseDown, at: point, in: window)
+        guard post([try mouse(.leftMouseUp, at: point, in: window)]) else {
+            Issue.record("The mouse events can't be taken from the queue")
+            return
+        }
+        list.track(milk, from: down)
+
+        #expect(milk.field.currentEditor() != nil)
+        #expect(!milk.isGlowing)
+        #expect(!list.isDragging)
+    }
+
+    @Test func aDraggedTaskStopsGlowingWhenItsDropped() throws {
+        let list = TodoList(items: [ToDo(text: "Milk"), ToDo(text: "Eggs"), ToDo(text: "Bread")])
+        let window = show(list)
+        let milk = try #require(row("Milk", in: list))
+        let bread = try #require(row("Bread", in: list))
+        let down = try mouse(.leftMouseDown, at: middle(of: milk), in: window)
+        // Below the middle of the last task
+        let end = bread.convert(NSPoint(x: bread.field.frame.midX, y: bread.isFlipped ? bread.bounds.maxY - 1 : 1),
+                                to: nil)
+        guard post([try mouse(.leftMouseDragged, at: end, in: window), try mouse(.leftMouseUp, at: end, in: window)])
+        else {
+            Issue.record("The mouse events can't be taken from the queue")
+            return
+        }
+        list.track(milk, from: down)
+
+        #expect(list.note.items.map(\.text) == ["Eggs", "Bread", "Milk"])
+        // It had its glowing outline while it was held, and lets go of it once it's dropped
+        #expect(milk.subviews.contains { $0 is GrabGlow })
+        #expect(!milk.isGlowing)
+        #expect(!milk.isLifted)
+        #expect((milk.layer?.zPosition ?? 0) == 0)
+        #expect(milk.field.currentEditor() == nil)
+    }
+
     @Test func aTaskThatNeverHadAnythingInItJustGoes() throws {
         let list = TodoList(items: [ToDo(text: "Milk"), ToDo(text: "")])
         _ = show(list)
