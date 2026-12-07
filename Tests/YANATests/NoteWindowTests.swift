@@ -225,4 +225,81 @@ struct NoteWindowTests {
         controller.emptyRecentlyDeleted()
         #expect(controller.recentlyDeleted.isEmpty)
     }
+
+    // MARK: Undo after a note became a list
+
+    private func rows(in view: NSView) -> [ToDoRow] {
+        view.subviews.flatMap { ($0 as? ToDoRow).map { [$0] } ?? rows(in: $0) }
+    }
+
+    @Test func undoDoesntTurnAListBackIntoItsNoteOnceTheListHasChanged() throws {
+        defer { cleanUp() }
+        let controller = open([Note(kind: .text, text: "Milk\nEggs"), Note(kind: .text, text: "Hi")])
+        controller.select(0)
+        let note = controller.notePages[0]
+        controller.convertToList(note)
+        let list = try #require(controller.notePages[0] as? TodoList)
+
+        // A task checked off, which Undo doesn't undo: Undo has nothing left that would put the note back, so the
+        // list and its check stay
+        let milk = try #require(rows(in: list).first { $0.item.text == "Milk" })
+        milk.checkbox.performClick(nil)
+        #expect(list.note.items.map(\.done) == [true, false])
+        let undo = try #require(controller.window.undoManager)
+        #expect(undo === list.undo)
+        #expect(!undo.canUndo)
+        #expect(controller.notePages[0] === list)
+
+        // What the list does register can still be undone
+        list.delete(try #require(rows(in: list).first { $0.item.text == "Eggs" }))
+        #expect(list.note.items.map(\.text) == ["Milk"])
+        list.undo.undo()
+        #expect(controller.notePages[0] === list)
+        #expect(list.note.items.map(\.text) == ["Milk", "Eggs"])
+        #expect(list.note.items.map(\.done) == [true, false])
+    }
+
+    // MARK: Syncing only what syncs
+
+    @Test func aChangeToSomethingThatDoesntSyncIsntFollowedByASync() throws {
+        defer { cleanUp() }
+        let sync = SyncInfo(folder: "f", devices: [ThisDevice.id, "air"], devicesChanged: Date(), orderChanged: Date(),
+                            deleted: [:])
+        let controller = open([Note(kind: .text, text: "Hi"), Note(kind: .list, items: [ToDo(text: "Milk")]),
+                               Note(kind: .list, items: [ToDo(text: "Eggs")], sync: sync)])
+        controller.notePages[0].onChange?()
+        #expect(!controller.willSyncAfterSave)
+        controller.notePages[1].onChange?()
+        #expect(!controller.willSyncAfterSave)
+        controller.notePages[2].onChange?()
+        #expect(controller.willSyncAfterSave)
+        controller.save()
+    }
+
+    // MARK: Text files
+
+    @Test func saveNoticesWhenSomethingElseChangedTheFile() throws {
+        defer { cleanUp() }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appendingPathComponent("Shopping.txt")
+        try "Milk\n".write(to: file, atomically: true, encoding: .utf8)
+        let controller = open([Note(kind: .text, text: "Milk\n", file: file)])
+        let page = controller.notePages[0]
+        #expect(controller.writeFile(of: page))
+        #expect(!controller.fileChangedElsewhere(page))
+
+        // Another app changes it
+        try "Milk\nEggs\n".write(to: file, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: 5)], ofItemAtPath: file.path)
+        #expect(controller.fileChangedElsewhere(page))
+
+        // Written from YANA, it's YANA's again
+        #expect(controller.writeFile(of: page))
+        #expect(!controller.fileChangedElsewhere(page))
+        #expect(try String(contentsOf: file, encoding: .utf8) == "Milk\n")
+
+        // A file whose date changed but whose words didn't has nothing to lose
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: 10)], ofItemAtPath: file.path)
+        #expect(!controller.fileChangedElsewhere(page))
+    }
 }

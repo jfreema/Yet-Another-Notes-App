@@ -65,7 +65,14 @@ The Mac app must build with the Command Line Tools alone, without Xcode. YANA fo
   whole test run down on the runner, with no message.
 - **Return in a task opens a new one next to it** (`TodoList.control(_:textView:doCommandBy:)`, splitting at the cursor
   with `ToDo.split`), and editing it waits a turn for the field editor to finish the Return. A task left empty is
-  deleted when its editing ends, and Return in an empty task goes to adding one at the bottom.
+  deleted when its editing ends, and Return in an empty task goes to adding one at the bottom. Option-Return does the
+  same, rather than put a line break in the task.
+- **A task is one line.** Lines pasted into Add a task make a task each (`TodoList.addTask`), as on the iPhone. Lines
+  pasted into a task being edited are split a turn later (`TodoList.splitLines`), once the paste is done: its editing
+  ends first, so the field editor's text isn't changed under the paste's own undo, then the first line stays the task,
+  the others go below it with its check and highlight, and the cursor goes back where the paste left it. Until 1.10.3
+  both made one task with line breaks in it, which a .txt file wrote as several lines that opened as a note.
+  `ToDo.oneLine` writes such a task from an older version on one line.
 - **Clear Checked** is a row under the add-a-task row, shown only while some tasks are checked (`TodoList.clearChecked`,
   also in the **…** menu). It registers an undo that puts the tasks back at their old places in the stack.
 - **Deleting a task waits a turn** (`perform(_:with:afterDelay:)`), since its × or text is still handling the event.
@@ -84,7 +91,11 @@ The Mac app must build with the Command Line Tools alone, without Xcode. YANA fo
   selected tab's from `windowWillReturnUndoManager`, a text tab's text view from `undoManager(for:)`, and a list
   overrides `undoManager`, which is what a task's field editor finds. **Converting a note to a list swaps the tab's
   page** and hands its Undo to the new page, with an undo that swaps it back. Deleting a tab clears its Undo, which
-  otherwise holds on to the page.
+  otherwise holds on to the page. **The swap back is only there until the list changes**
+  (`NoteWindowController.settle`, from `noteChanged` and from starting to sync it): adding, checking and editing tasks
+  register no undo, so until 1.10.3 one ⌘Z after using the list for a while put the old note back and lost everything
+  added since. The list then gets a new `UndoManager`, rather than the old one emptied, since the change that settles
+  it may be in the middle of registering an undo in the old one, as typing does.
 - **Recently Deleted** is `Recently Deleted.json` beside `Notes.json` (`NoteStore.keepDeleted`). It gets a deleted
   tab's note or list, a list another device took off this Mac, and a tab replaced by an opened file. They're kept 30
   days, 50 at most, and the old ones go when it's read. Putting one back gives it a new id and no sync.
@@ -118,7 +129,14 @@ The Mac app must build with the Command Line Tools alone, without Xcode. YANA fo
   which has to match `Note.title`). The line numbers keep a `LineIndex` of where lines start, updated from the text
   storage's `editedRange` and `changeInLength`, so finding the cursor's line is a look-up and not a count from the top;
   it starts over if an edit doesn't fit. The notes are saved half a second after the last change, and `NoteStore.save`
-  skips the write when the notes encode to what it last read or wrote, which it keeps in memory.
+  skips the write when the notes encode to what it last read or wrote, which it keeps in memory. It keeps the notes it
+  last saved too, and doesn't encode them again when they're the same, which they are each time the note is put away
+  or loses focus. Only a change to a synced list is followed by a sync pass (`syncAfterSave`): until 1.10.3 every
+  pause in typing read every sync folder, in a note or a list that doesn't sync too.
+- **⌘S checks the file first** (`NoteWindowController.fileChangedElsewhere`). The modification date of each tab's file,
+  as YANA last read or wrote it, is kept in UserDefaults (`textFileDates`, by the tab's id). When the date is different
+  and the file says something else than the tab, ⌘S asks before writing over it. A file opened before 1.10.3 has no
+  date until it's saved once.
 - **⌃⌥N is a Carbon hot key** (`RegisterEventHotKey`), the one system-wide shortcut that needs no permission: an
   event tap or a global `NSEvent` monitor would have YANA ask for Accessibility or Input Monitoring. It opens
   the note and brings it to the front, over whatever app is showing (`NoteWindowController.show`), and never puts it
@@ -198,7 +216,8 @@ The Mac app must build with the Command Line Tools alone, without Xcode. YANA fo
   It clears that list's undo. Only a click or drag in progress makes changes wait (`TodoList.isDragging`), and never
   for long. 1.7.0 made them wait for any task being edited, and skipped writing this Mac's copy while they waited, so
   a cursor left in a task stopped that Mac syncing either way.
-- **A sync runs when a sync folder changes, right after a save, and when the note is shown or hidden**
+- **A sync runs when a sync folder changes, right after a change to a synced list is saved, and when the note is shown
+  or hidden**
   (`ListSync.run`). `FolderWatcher` is an FSEvents stream on the sync folders, which also reports what iCloud Drive
   brings in, with changes gathered for a second. This Mac's own writes are reported too, so each is followed by one
   pass that finds nothing to do. A pass also runs once a minute (`ListSync.readEvery`), in case a sync service
@@ -283,7 +302,10 @@ setup and user guide.
   tried against the real iCloud Drive in the simulator, which is why the fallback is 30 seconds and not a minute.
 - **Typing is saved after a pause**, not a character at a time: `AppModel.change(_:typing:)` marks it `unsaved`, and
   it's written with the sync that follows 0.6 seconds after the last character, by any other change, by Return making
-  a task, and as YANA goes to the background.
+  a task, and as YANA goes to the background. A sync pass that changes several lists saves once, after them
+  (`AppModel.savingOnce`): until 1.1.1 each list it changed wrote every list out again.
+- **A `Lists.json` that can't be read is kept**, as `Lists (unreadable <time>).json` beside it, as the Mac keeps a
+  `Notes.json` it can't read. Until 1.1.1 YANA started with no lists and the next save wrote over it.
 - **The screens that show a folder read it again after each sync pass** (`AppModel.syncPasses`), not on a timer of
   their own.
 - **Undo is one deletion deep.** `AppModel.undoable` holds the tasks last swiped away or cleared, with their places,

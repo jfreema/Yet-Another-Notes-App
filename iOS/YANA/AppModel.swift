@@ -78,6 +78,11 @@ final class AppModel {
     @ObservationIgnored private var syncSoon: Task<Void, Never>?
     /// Whether something typed hasn't been saved yet. Typing is saved after a pause, not a character at a time.
     @ObservationIgnored private(set) var unsaved = false
+    /// While several changes are being made that save once between them (`savingOnce`), and whether one has asked to
+    @ObservationIgnored private var holdingSaves = false
+    @ObservationIgnored private var saveHeld = false
+    /// How many times the lists have been written out, which the tests count
+    @ObservationIgnored private(set) var saves = 0
     /// When each sync folder was last read, by id. It's what a list that has stopped syncing says it last synced.
     @ObservationIgnored private var lastSynced: [String: Date] = [:]
     @ObservationIgnored private var lastSyncedSaved = Date.distantPast
@@ -135,9 +140,25 @@ final class AppModel {
         var deleted: [DeletedList]?
     }
 
+    /// Where a `Lists.json` that couldn't be read is kept, beside where it was
+    static func unreadable(_ storage: URL, at now: Date = Date()) -> URL {
+        storage.deletingLastPathComponent()
+            .appendingPathComponent("Lists (unreadable \(Int(now.timeIntervalSince1970))).json")
+    }
+
     private func load() {
-        guard let data = try? Data(contentsOf: storage),
-              let saved = try? JSONDecoder().decode(Saved.self, from: data) else { return }
+        guard let data = try? Data(contentsOf: storage) else { return }
+        guard let saved = try? JSONDecoder().decode(Saved.self, from: data) else {
+            // Kept under another name, as the Mac keeps a Notes.json it can't read: YANA starts with no lists, and
+            // the next save would write over the only copy of what was there. Moved, not copied, so it's kept once
+            // and not again every time YANA opens. Lists that sync come back from their folder.
+            print("Couldn't read the lists")
+            let kept = Self.unreadable(storage)
+            if (try? FileManager.default.moveItem(at: storage, to: kept)) == nil {
+                try? FileManager.default.copyItem(at: storage, to: kept)
+            }
+            return
+        }
         lists = saved.lists.filter { $0.kind == .list }
         let forgotten = Date().addingTimeInterval(-SyncMerge.deletionsKept)
         for (key, date) in saved.left where date > forgotten {
@@ -146,7 +167,25 @@ final class AppModel {
         recentlyDeleted = Self.kept(saved.deleted ?? [], now: Date())
     }
 
+    /// Makes several changes and saves once after them, however many of them save. A sync pass that brings in
+    /// changes to five lists used to write every list out five times.
+    func savingOnce<T>(_ changes: () -> T) -> T {
+        guard !holdingSaves else { return changes() }
+        holdingSaves = true
+        let result = changes()
+        holdingSaves = false
+        if saveHeld {
+            saveHeld = false
+            save()
+        }
+        return result
+    }
+
     func save() {
+        guard !holdingSaves else {
+            saveHeld = true
+            return
+        }
         unsaved = false
         let saved = Saved(lists: lists.map(\.syncable),
                           left: Dictionary(uniqueKeysWithValues: left.map { ($0.key.uuidString, $0.value) }),
@@ -157,6 +196,7 @@ final class AppModel {
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
             try encoder.encode(saved).write(to: storage, options: .atomic)
+            saves += 1
         } catch {
             print("Couldn't save the lists: \(error.localizedDescription)")
         }

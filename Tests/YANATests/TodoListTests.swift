@@ -393,4 +393,121 @@ struct TodoListTests {
         #expect(rows(in: list).count == 1)
         #expect(!list.undo.canUndo)
     }
+
+    // MARK: Return, Option-Return and pasting lines
+
+    /// The field for adding a task, which isn't in a task's row
+    private func addField(in view: NSView) -> TaskField? {
+        for subview in view.subviews {
+            if let field = subview as? TaskField, !(field.superview is ToDoRow) { return field }
+            if let field = addField(in: subview) { return field }
+        }
+        return nil
+    }
+
+    /// Pastes text where the cursor is, as ⌘V does
+    private func paste(_ text: String, into editor: NSTextView) {
+        let board = NSPasteboard.general
+        board.clearContents()
+        board.setString(text, forType: .string)
+        editor.paste(nil)
+    }
+
+    /// Lets the run loop turn, which runs what was put off until the event in hand is done
+    private func turn() {
+        let done = Date().addingTimeInterval(0.1)
+        while Date() < done {
+            RunLoop.current.run(mode: .default, before: done)
+        }
+    }
+
+    @Test func returnInTheMiddleOfAHighlightedTaskHighlightsBothHalves() throws {
+        let list = TodoList(items: [ToDo(text: "Buy milk and eggs", done: true, highlight: .green)])
+        let window = show(list)
+        let task = try #require(row("Buy milk and eggs", in: list))
+        #expect(window.makeFirstResponder(task.field))
+        let editor = try #require(task.field.currentEditor() as? NSTextView)
+        editor.setSelectedRange(NSRange(location: 8, length: 0))
+        editor.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        #expect(list.note.items.map(\.text) == ["Buy milk", "and eggs"])
+        #expect(list.note.items.map(\.highlight) == [.green, .green])
+        #expect(list.note.items.map(\.done) == [true, true])
+    }
+
+    @Test func optionReturnInATaskWorksLikeReturn() throws {
+        let list = TodoList(items: [ToDo(text: "Buy milk and eggs")])
+        let window = show(list)
+        let task = try #require(row("Buy milk and eggs", in: list))
+        #expect(window.makeFirstResponder(task.field))
+        let editor = try #require(task.field.currentEditor() as? NSTextView)
+        editor.setSelectedRange(NSRange(location: 8, length: 0))
+        editor.doCommand(by: #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)))
+        #expect(list.note.items.map(\.text) == ["Buy milk", "and eggs"])
+        #expect(!list.note.items.contains { $0.text.contains("\n") })
+    }
+
+    @Test func linesPastedIntoAddATaskMakeATaskEach() throws {
+        let list = TodoList(items: [ToDo(text: "Milk")])
+        let window = show(list)
+        let add = try #require(addField(in: list))
+        #expect(window.makeFirstResponder(add))
+        let editor = try #require(add.currentEditor() as? NSTextView)
+        paste("Eggs\n  Bread \n\nJam\n", into: editor)
+        editor.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        #expect(list.note.items.map(\.text) == ["Milk", "Eggs", "Bread", "Jam"])
+        #expect(add.stringValue.isEmpty)
+
+        // Saved as a text file, it opens as the same list
+        let file = Note.opened(fromText: list.note.plainText)
+        #expect(file.kind == .list)
+        #expect(file.items.map(\.text) == ["Milk", "Eggs", "Bread", "Jam"])
+    }
+
+    @Test func linesPastedIntoATaskMakeATaskEachBelowIt() throws {
+        let list = TodoList(items: [ToDo(text: "Milk", highlight: .yellow), ToDo(text: "Bread")])
+        var changes = 0
+        list.onChange = { changes += 1 }
+        let window = show(list)
+        let milk = try #require(row("Milk", in: list))
+        #expect(window.makeFirstResponder(milk.field))
+        let editor = try #require(milk.field.currentEditor() as? NSTextView)
+        editor.setSelectedRange(NSRange(location: 4, length: 0))
+        paste(", 2%\nEggs\n Butter", into: editor)
+        // Once the paste is done with
+        turn()
+        #expect(list.note.items.map(\.text) == ["Milk, 2%", "Eggs", "Butter", "Bread"])
+        #expect(list.note.items.map(\.highlight) == [.yellow, .yellow, .yellow, nil])
+        #expect(changes >= 2)
+
+        // The cursor is where the paste left it: after “Butter”, still being typed in
+        let butter = try #require(row("Butter", in: list))
+        let editing = try #require(butter.field.currentEditor() as? NSTextView)
+        #expect(editing.selectedRange() == NSRange(location: 6, length: 0))
+        editing.insertText(" and jam", replacementRange: editing.selectedRange())
+        #expect(list.note.items.map(\.text) == ["Milk, 2%", "Eggs", "Butter and jam", "Bread"])
+    }
+
+    @Test func showingAnotherDevicesChangesKeepsTheRowsOfTasksStillThere() throws {
+        let items = (1...60).map { ToDo(text: "Task \($0)") }
+        let list = TodoList(items: items)
+        _ = show(list)
+        var before: [UUID: ToDoRow] = [:]
+        for row in rows(in: list) { before[row.item.id] = row }
+
+        // Another device turned the list upside down, deleted one, added one and changed one
+        var changed = Array(items.reversed())
+        changed.remove(at: 10)
+        changed.insert(ToDo(text: "New"), at: 5)
+        changed[0].text = "Task 60, changed"
+        list.show(changed)
+        #expect(list.note.items.map(\.text) == changed.map(\.text))
+        #expect(rows(in: list).count == changed.count)
+        for row in rows(in: list) where row.item.text != "New" {
+            #expect(before[row.item.id] === row)
+        }
+
+        // And back again
+        list.show(items)
+        #expect(list.note.items.map(\.text) == items.map(\.text))
+    }
 }

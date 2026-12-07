@@ -681,6 +681,51 @@ struct PhoneSyncTests {
         await model.sync.flush()
         #expect(model.offers.map(\.device.name) == ["Mac mini"])
     }
+
+    // MARK: Keeping the lists
+
+    @Test func aListsFileThatCantBeReadIsKept() throws {
+        let place = root.appendingPathComponent("Broken", isDirectory: true)
+        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        let storage = place.appendingPathComponent("Lists.json")
+        let broken = Data("{ \"lists\": [ not quite".utf8)
+        try broken.write(to: storage)
+        let opened = AppModel(storage: storage,
+                              defaults: try #require(UserDefaults(suiteName: "YANATests-" + UUID().uuidString)))
+        #expect(opened.lists.isEmpty)
+        let kept = try FileManager.default.contentsOfDirectory(at: place, includingPropertiesForKeys: nil)
+            .filter { $0.lastPathComponent.hasPrefix("Lists (unreadable ") }
+        #expect(kept.count == 1)
+        let copy = try #require(kept.first)
+        #expect(try Data(contentsOf: copy) == broken)
+
+        // A list made now is saved, and the copy stays as it was
+        let id = opened.newList()
+        opened.add("Milk", to: id)
+        #expect(try Data(contentsOf: copy) == broken)
+        let again = AppModel(storage: storage,
+                             defaults: try #require(UserDefaults(suiteName: "YANATests-" + UUID().uuidString)))
+        #expect(again.list(id)?.items.map(\.text) == ["Milk"])
+    }
+
+    @Test func changesFromOneSyncPassAreSavedOnce() throws {
+        let before = model.saves
+        let one = Note(kind: .list, items: [ToDo(text: "Milk")])
+        let two = Note(kind: .list, items: [ToDo(text: "Eggs")])
+        model.savingOnce {
+            model.addSynced(one)
+            model.addSynced(two)
+            var changed = one
+            changed.items[0].text = "Milk, 2%"
+            model.showSynced(changed)
+        }
+        #expect(model.saves == before + 1)
+        #expect(try saved(one.id) == ["Milk, 2%"])
+        #expect(try saved(two.id) == ["Eggs"])
+        // On its own, each change saves as before
+        model.addSynced(Note(kind: .list, items: [ToDo(text: "Bread")]))
+        #expect(model.saves == before + 2)
+    }
 }
 
 /// Typing in a task, which is how Return makes new tasks

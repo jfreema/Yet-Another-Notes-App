@@ -234,12 +234,14 @@ final class PhoneSync {
         guard let model else { return }
         let found = await files.read([folder])
         let now = Date()
-        for id in ids where !model.lists.contains(where: { $0.id == id }) {
-            guard let note = engine.joining(id, from: found[folder.id]?[id] ?? [], in: folder.id, now: now) else {
-                continue
+        model.savingOnce {
+            for id in ids where !model.lists.contains(where: { $0.id == id }) {
+                guard let note = engine.joining(id, from: found[folder.id]?[id] ?? [], in: folder.id, now: now) else {
+                    continue
+                }
+                model.forget(left: id)
+                model.addSynced(note)
             }
-            model.forget(left: id)
-            model.addSynced(note)
         }
         await flush()
     }
@@ -261,15 +263,18 @@ final class PhoneSync {
                                  room: max(0, AppModel.mostLists - model.lists.count), now: now)
         // Another device took this iPhone off these. The list goes, as that device asked, and YANA says so.
         var taken: [(list: TakenOff, by: String)] = []
-        for removal in changes.removed {
-            if let list = model.removeSynced(removal.list) { taken.append((list, removal.by)) }
-        }
-        for merged in changes.merged {
-            model.showSynced(merged.note)
-        }
-        for note in changes.added {
-            model.forget(left: note.id)
-            model.addSynced(note)
+        // Each of these saves, so they save once between them
+        model.savingOnce {
+            for removal in changes.removed {
+                if let list = model.removeSynced(removal.list) { taken.append((list, removal.by)) }
+            }
+            for merged in changes.merged {
+                model.showSynced(merged.note)
+            }
+            for note in changes.added {
+                model.forget(left: note.id)
+                model.addSynced(note)
+            }
         }
 
         let places = Dictionary(folders.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })

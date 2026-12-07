@@ -67,7 +67,7 @@ struct Note: Codable, Equatable, Sendable {
     var plainText: String {
         switch kind {
         case .text: text
-        case .list: items.map { "\($0.done ? "[x]" : "[ ]") \($0.text)" }.joined(separator: "\n") + "\n"
+        case .list: items.map { "\($0.done ? "[x]" : "[ ]") \($0.oneLine)" }.joined(separator: "\n") + "\n"
         }
     }
 
@@ -231,6 +231,14 @@ struct ToDo: Codable, Equatable, Sendable {
     /// Whether it says the same as `other`: the same task, with the same text and check, highlighted alike or not
     func readsLike(_ other: ToDo) -> Bool {
         id == other.id && text == other.text && done == other.done
+    }
+
+    /// Its text on one line, for a text file, where a task is a line. A task has had no line breaks in it since Mac
+    /// 1.10.3, which makes a task of each pasted line; one from before reads with a space in place of each.
+    var oneLine: String {
+        guard text.rangeOfCharacter(from: .newlines) != nil else { return text }
+        return text.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }.joined(separator: " ")
     }
 
     /// Whether nothing's typed in it yet. An empty task isn't saved or synced: it's one just opened to type in, or one

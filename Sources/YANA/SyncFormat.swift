@@ -203,17 +203,25 @@ enum SyncMerge {
 
         let orderFrom = counted.max { $0.orderChanged < $1.orderChanged } ?? mine
         var order: [UUID] = []
-        for item in orderFrom.items where latest[item.id] != nil && !order.contains(item.id) {
+        // The tasks in `order` so far, to ask without going through it: looking down the whole order for every task
+        // made a long list slow to merge
+        var placed: Set<UUID> = []
+        for item in orderFrom.items where latest[item.id] != nil && placed.insert(item.id).inserted {
             order.append(item.id)
         }
         for copy in counted {
-            for (index, item) in copy.items.enumerated() where latest[item.id] != nil && !order.contains(item.id) {
-                if let before = copy.items[..<index].last(where: { order.contains($0.id) }),
-                   let at = order.firstIndex(of: before.id) {
-                    order.insert(item.id, at: at + 1)
-                } else {
-                    order.insert(item.id, at: 0)
+            // The last task above this one in the copy that's in the order, which a task the order doesn't have yet
+            // goes after. Every task of the copy that's still a task is in the order once it's been passed.
+            var above: UUID?
+            for item in copy.items where latest[item.id] != nil {
+                if placed.insert(item.id).inserted {
+                    if let above, let at = order.firstIndex(of: above) {
+                        order.insert(item.id, at: at + 1)
+                    } else {
+                        order.insert(item.id, at: 0)
+                    }
                 }
+                above = item.id
             }
         }
 

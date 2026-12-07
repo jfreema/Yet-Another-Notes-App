@@ -102,8 +102,8 @@ final class TodoList: NSView, NotePage, NSTextFieldDelegate {
         clearRow.addView(clearButton, in: .leading)
         arrange(clearRow, at: 1)
 
-        for item in items {
-            arrange(makeRow(item), at: rows.count)
+        for (index, item) in items.enumerated() {
+            arrange(makeRow(item), at: index)
         }
         renumber()
     }
@@ -161,20 +161,25 @@ final class TodoList: NSView, NotePage, NSTextFieldDelegate {
             }
             return row
         }
-        for row in before where !after.contains(where: { $0 === row }) {
+        let staying = Set(after.map { ObjectIdentifier($0) })
+        for row in before where !staying.contains(ObjectIdentifier(row)) {
             stack.removeArrangedSubview(row)
             row.removeFromSuperview()
         }
+        // The rows as they're placed so far, kept up here as they move: asking the stack for them again for every
+        // task made a long list slow to show a change
+        var placed = rows
         for (index, row) in after.enumerated() {
-            let placed = rows
             if index < placed.count, placed[index] === row { continue }
             if row.superview === stack {
                 // Stays in the list as it moves, like a task being dragged, so one being edited keeps its cursor
                 stack.removeArrangedSubview(row)
                 stack.insertArrangedSubview(row, at: index)
+                placed.removeAll { $0 === row }
             } else {
                 arrange(row, at: index)
             }
+            placed.insert(row, at: min(index, placed.count))
         }
         renumber()
         // Undo would put back rows that are gone
@@ -266,17 +271,28 @@ final class TodoList: NSView, NotePage, NSTextFieldDelegate {
         focus()
     }
 
-    /// Return in the last row adds its task, and leaves the cursor there for the next one
+    /// Return in the last row adds its task, and leaves the cursor there for the next one. Several lines, pasted or
+    /// typed with Option-Return, add a task each, as on the iPhone: a task is one line, which is also how a list is
+    /// written to a text file.
     @objc private func addTask(_ sender: NSTextField) {
-        let text = sender.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-        arrange(makeRow(ToDo(text: text)), at: rows.count)
+        let lines = Self.lines(of: sender.stringValue).filter { !$0.isEmpty }
+        guard !lines.isEmpty else { return }
+        var index = rows.count
+        for line in lines {
+            arrange(makeRow(ToDo(text: line)), at: index)
+            index += 1
+        }
         renumber()
         sender.stringValue = ""
         onChange?()
         perform(#selector(focusLater), with: nil, afterDelay: 0)
         layoutSubtreeIfNeeded()
         addRow.scrollToVisible(addRow.bounds)
+    }
+
+    /// What's typed or pasted, a line at a time, without the spaces around each line
+    static func lines(of text: String) -> [String] {
+        text.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
     }
 
     func changed() {
@@ -366,8 +382,78 @@ final class TodoList: NSView, NotePage, NSTextFieldDelegate {
 
     func controlTextDidChange(_ notification: Notification) {
         guard let row = row(for: notification.object) else { return }
-        row.item.text = row.field.stringValue
+        let text = row.field.stringValue
+        row.item.text = text
+        if text.rangeOfCharacter(from: .newlines) != nil {
+            // Several lines, which only a paste puts in a task: each becomes a task once the paste is done with
+            NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(splitLines(_:)), object: row)
+            perform(#selector(splitLines(_:)), with: row, afterDelay: 0)
+        }
         onChange?()
+    }
+
+    /// Makes a task of each line in a task, after a paste of several lines into it: the first line stays this task,
+    /// and the others go below it, checked and highlighted as it is, as Return splits a task, and as on the iPhone. A
+    /// task is one line, which is how a list is written to a text file. The cursor stays where the paste left it.
+    @objc private func splitLines(_ row: ToDoRow) {
+        guard row.superview === stack else { return }
+        var text = row.item.text
+        var cursor: Int?
+        if let editor = row.field.currentEditor() as? NSTextView {
+            text = editor.string
+            cursor = editor.selectedRange().location
+            // Its editing ends first, so the field editor isn't changed under the paste it's still undoing. Undo for
+            // the paste goes with the editing, as it does for any typing in a task.
+            undo.removeAllActions(withTarget: editor)
+            if let storage = editor.textStorage { undo.removeAllActions(withTarget: storage) }
+            window?.makeFirstResponder(nil)
+            NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(removeNow(_:)), object: row)
+        }
+        guard row.superview === stack, text.rangeOfCharacter(from: .newlines) != nil,
+              let index = stack.arrangedSubviews.firstIndex(of: row) else { return }
+
+        // Each line, where it starts in the text, and how much space it had in front
+        var lines: [(text: String, start: Int, indent: Int)] = []
+        var start = 0
+        for line in text.components(separatedBy: .newlines) {
+            let length = (line as NSString).length
+            let indent = (line.prefix { $0 == " " || $0 == "\t" } as Substring).utf16.count
+            lines.append((line.trimmingCharacters(in: .whitespaces), start, indent))
+            start += length + 1
+        }
+        row.item.text = lines[0].text
+        row.refresh()
+        var made: [Int: ToDoRow] = [:]
+        var at = index + 1
+        for number in lines.indices.dropFirst() where !lines[number].text.isEmpty {
+            let new = makeRow(ToDo(text: lines[number].text, done: row.item.done, highlight: row.item.highlight))
+            arrange(new, at: at)
+            made[number] = new
+            at += 1
+        }
+        let kept = !row.item.isBlank
+        if kept {
+            row.textBefore = nil
+        } else {
+            // Nothing's left on its first line, which is a task emptied: it's deleted, and Undo brings it back as it
+            // was before
+            delete(row)
+        }
+        renumber()
+        onChange?()
+
+        // Back to editing where the cursor was, if the task was being edited
+        guard let cursor else { return }
+        let on = lines.lastIndex { $0.start <= cursor } ?? 0
+        let column = max(0, cursor - lines[on].start - lines[on].indent)
+        if on == 0, kept {
+            edit(row, cursorAt: column)
+        } else if let there = made[on] {
+            edit(there, cursorAt: column)
+        } else if let last = made.keys.max().flatMap({ made[$0] }) {
+            // After a line break at the end of the paste: at the end of its last line
+            edit(last, cursorAt: Int.max)
+        }
     }
 
     func controlTextDidEndEditing(_ notification: Notification) {
@@ -396,11 +482,20 @@ final class TodoList: NSView, NotePage, NSTextFieldDelegate {
     /// Return in a task opens a new one below it, like starting a new line in a note: at the end of the task it's empty,
     /// and in the middle it takes the text after the cursor. At the start of the task the new one opens above it.
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-        guard selector == #selector(NSResponder.insertNewline(_:)), let row = row(for: control),
+        // Option-Return would put a line break in the task, and a task is one line, so it's a Return too
+        let returns = [#selector(NSResponder.insertNewline(_:)),
+                       #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)),
+                       #selector(NSResponder.insertLineBreak(_:))]
+        guard returns.contains(selector), let row = row(for: control),
               let index = stack.arrangedSubviews.firstIndex(of: row) else { return false }
-        let task = ToDo(text: textView.string, done: row.item.done)
-        // Return in an empty task deletes it and goes on to adding one, when its editing ends
-        guard !task.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        // The task as typed so far, with its check and its highlight, which both halves keep
+        var task = row.item
+        task.text = textView.string
+        // Return in an empty task deletes it and goes on to adding one, when its editing ends. Option-Return in one
+        // does nothing, where it would have put a line break.
+        guard !task.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return selector != #selector(NSResponder.insertNewline(_:))
+        }
         let new: ToDoRow
         if let split = task.split(at: textView.selectedRange()) {
             textView.string = split.kept.text
@@ -420,15 +515,24 @@ final class TodoList: NSView, NotePage, NSTextFieldDelegate {
 
     /// Edits a task with the cursor at its start
     @objc private func editLater(_ row: ToDoRow) {
+        edit(row, cursorAt: 0)
+    }
+
+    /// Edits a task with the cursor `cursorAt` along it, or at its end if that's past it
+    private func edit(_ row: ToDoRow, cursorAt cursor: Int) {
         guard row.superview === stack, let window, window.makeFirstResponder(row.field) else { return }
-        row.field.currentEditor()?.selectedRange = NSRange(location: 0, length: 0)
+        let length = (row.field.stringValue as NSString).length
+        row.field.currentEditor()?.selectedRange = NSRange(location: min(cursor, length), length: 0)
         layoutSubtreeIfNeeded()
         row.scrollToVisible(row.bounds)
     }
 
+    /// The task a text field is the text of, if it's one of this list's. A task's field is in its row, so there's
+    /// no looking through the list for it, which a keystroke would otherwise do.
     private func row(for object: Any?) -> ToDoRow? {
-        guard let field = object as? NSTextField else { return nil }
-        return rows.first { $0.field === field }
+        guard let field = object as? NSTextField, let row = field.superview as? ToDoRow, row.field === field,
+              row.superview === stack else { return nil }
+        return row
     }
 
     // MARK: Highlighting
@@ -664,11 +768,18 @@ final class ToDoRow: NSView {
 
     func apply(_ look: Look) {
         self.look = look
+        // Its number is drawn again in the new look
+        numbered = nil
         refresh()
     }
 
+    /// The number it shows, so numbering the list again only redraws the numbers that changed
+    private var numbered: (number: Int, width: CGFloat, current: Bool)?
+
     /// Shows the task's number, in a column `width` wide like a text note's line numbers. The one being edited is bolder.
     func number(_ number: Int, width: CGFloat, current: Bool) {
+        if let numbered, numbered.number == number, numbered.width == width, numbered.current == current { return }
+        numbered = (number, width, current)
         numberWidth.constant = width - Look.lineNumberMargin
         let style = NSMutableParagraphStyle()
         style.alignment = .right

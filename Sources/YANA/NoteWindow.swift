@@ -23,6 +23,12 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
     /// Devices that have started using a sync folder, to offer its lists to once the note is showing
     private var offers: [(device: DeviceCard, folder: SyncFolder)] = []
     private var saveTimer: Timer?
+    /// Whether a synced list has changed since the last sync asked for here, so the save that follows a change is
+    /// followed by a sync. A change to a note, or to a list that doesn't sync, has nothing to send.
+    private var syncAfterSave = false
+    /// The lists that Undo can still turn back into the notes they were made from: each one from Convert to To-Do List
+    /// until something in it changes
+    private let convertible = NSHashTable<AnyObject>.weakObjects()
     /// The status item's menu, also under the note's … button
     var menuProvider: (() -> NSMenu)?
 
@@ -34,6 +40,7 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
         static let selected = "selectedNote"
         static let narrowed = "narrowed"
         static let textFolder = "textFolder"
+        static let fileDates = "textFileDates"
         static let frame = "NoteWindow"
     }
 
@@ -161,6 +168,7 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
 
     func hide() {
         save()
+        syncAfterSave = false
         listSync.run()
         window.orderOut(nil)
         // Hands the focus back to the app you were in
@@ -175,6 +183,7 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
 
     func windowDidResignKey(_ notification: Notification) {
         save()
+        syncAfterSave = false
         listSync.run()
     }
 
@@ -354,7 +363,7 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
     var canConvertToList: Bool { pages[selected].note.kind == .text }
 
     /// Turns a note into a to-do list in the same tab, a task to each line that has something on it. Undo turns it
-    /// back into the note as it was.
+    /// back into the note as it was, until something in the list changes.
     func convertToList(at index: Int? = nil) {
         let index = index ?? selected
         guard pages.indices.contains(index), pages[index].note.kind == .text else {
@@ -392,6 +401,8 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
         guard let index = pages.firstIndex(where: { $0 === page }) else { return }
         replacement.undo = page.undo
         pages[index] = replacement
+        convertible.remove(page)
+        if replacement is TodoList { convertible.add(replacement) }
         // Text size or sticky note mode may have changed since an undone page was last shown
         replacement.apply(look)
         select(index)
@@ -402,6 +413,19 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
         }
         replacement.undo.setActionName(actionName)
         save()
+    }
+
+    /// A list made from a note stays a list once something in it changes, or once it syncs. Adding, checking,
+    /// editing and moving a task aren't things Undo undoes, so with the conversion still on top of the tab's Undo, one
+    /// ⌘Z after an hour's use of the list put the old note back in its place, and everything added since went with
+    /// it. The list gets an Undo of its own instead, without the conversion or the typing in the note before it,
+    /// which has nothing to show its undoing in any more. This is called before the list registers an undo for the
+    /// change, so that one goes in the new Undo and stays. A new one, and not the old one emptied, since the change
+    /// may be in the middle of registering an undo of its own in the old one, as typing does.
+    private func settle(_ page: NotePage) {
+        guard convertible.contains(page) else { return }
+        convertible.remove(page)
+        page.undo = UndoManager()
     }
 
     // MARK: Syncing
@@ -431,6 +455,8 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
             guard let self else { return }
             switch choice {
             case .sync(let folder, let devices)?:
+                // The other devices get the list, which Undo can't take back from them
+                self.settle(page)
                 if page.sync == nil {
                     self.listSync.start(page, in: folder, to: devices)
                 } else {
@@ -651,6 +677,7 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
             return
         }
         let page = makePage(Note.opened(fromText: text, file: url))
+        remember(fileOf: page)
         let current = pages[selected].note
         if current.kind == .text && current.isEmpty {
             pages[selected] = page
@@ -671,11 +698,58 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
         save()
     }
 
-    /// Saves the tab you're on back to the file it was opened from or last saved to. Without one, asks where.
+    /// Saves the tab you're on back to the file it was opened from or last saved to. Without one, asks where. When
+    /// something else has changed the file since YANA last read or wrote it, it asks before writing over that.
     func saveTextFile() {
         let page = pages[selected]
         guard let file = page.file else { return saveTextFileAs() }
-        if !write(page.note, to: file) { saveTextFileAs() }
+        if fileChangedElsewhere(page) {
+            show()
+            guard Alert.confirm("“\(file.lastPathComponent)” has changed since YANA opened it",
+                                "Another app, or another device through a synced folder, changed the file. Replacing it puts what's in this tab in its place, and what was changed there is lost. To keep both, cancel and choose Save As….",
+                                button: "Replace", cancel: "Cancel") else { return }
+        }
+        if !writeFile(of: page) { saveTextFileAs() }
+    }
+
+    /// Writes a tab's note to its text file, without asking. False when it has no file, or the file couldn't be
+    /// written, which an alert has said.
+    @discardableResult
+    func writeFile(of page: NotePage) -> Bool {
+        guard let file = page.file, write(page.note, to: file) else { return false }
+        remember(fileOf: page)
+        return true
+    }
+
+    /// When each tab's text file was last changed as of YANA reading or writing it, by the tab's id. Kept between
+    /// launches, so a file changed while YANA wasn't running is noticed too.
+    private var fileDates: [String: Date] {
+        get { (UserDefaults.standard.dictionary(forKey: Key.fileDates) as? [String: Date]) ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: Key.fileDates) }
+    }
+
+    /// When a file was last changed, read afresh: a URL keeps what it read before
+    private static func modified(_ file: URL) -> Date? {
+        (try? FileManager.default.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date
+    }
+
+    /// Takes note of a tab's file as it is now, just read or written, and forgets the files of tabs that are gone
+    private func remember(fileOf page: NotePage) {
+        var dates = fileDates
+        let open = Set(pages.map { $0.id.uuidString } + [page.id.uuidString])
+        dates = dates.filter { open.contains($0.key) }
+        dates[page.id.uuidString] = page.file.flatMap(Self.modified)
+        fileDates = dates
+    }
+
+    /// Whether a tab's text file has been changed by something else since YANA last read or wrote it, so that saving
+    /// would write over that change. A file that's gone, or that says what the tab says anyway, has nothing to lose.
+    /// Nor does one YANA has no date for, which is one opened by a version before 1.10.3 and not saved since.
+    func fileChangedElsewhere(_ page: NotePage) -> Bool {
+        guard let file = page.file, let known = fileDates[page.id.uuidString], let now = Self.modified(file),
+              abs(now.timeIntervalSince(known)) > 0.001 else { return false }
+        guard let data = try? Data(contentsOf: file) else { return true }
+        return Note.text(fromFile: data) != page.note.plainText
     }
 
     /// Saves the tab you're on as a new .txt file, starting where its file is, or else where the last one went. A to-do
@@ -700,6 +774,7 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
             MainActor.assumeIsolated {
                 guard let self, self.write(page.note, to: url) else { return }
                 page.file = url
+                self.remember(fileOf: page)
                 self.textFolder = url.deletingLastPathComponent()
                 self.save()
             }
@@ -762,18 +837,28 @@ final class NoteWindowController: NSObject, NSWindowDelegate {
     private func noteChanged(_ page: NotePage?) {
         if let page, let index = pages.firstIndex(where: { $0 === page }) {
             tabBar.retitle(index, to: page.title)
+            settle(page)
+            if page.sync != nil { syncAfterSave = true }
         } else {
             updateTabs()
+            if pages.contains(where: { $0.sync != nil }) { syncAfterSave = true }
         }
         saveTimer?.invalidate()
         saveTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated {
-                self?.save()
-                // A synced list's changes go to the other devices now, not at the next look
-                self?.listSync.run()
+                guard let self else { return }
+                self.save()
+                // A synced list's changes go to the other devices now, not at the next look. A change to anything
+                // else has nothing to send, so the sync folders aren't read for it.
+                guard self.syncAfterSave else { return }
+                self.syncAfterSave = false
+                self.listSync.run()
             }
         }
     }
+
+    /// Whether the save that follows the last change will be followed by a sync, which the tests look at
+    var willSyncAfterSave: Bool { syncAfterSave }
 
     func save() {
         saveTimer?.invalidate()

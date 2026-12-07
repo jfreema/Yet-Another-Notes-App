@@ -10,6 +10,8 @@ struct NoteStore {
 
     private final class Last {
         var data: Data?
+        /// The notes `data` was encoded from, once they've been saved or found to be saved already
+        var notes: [Note]?
     }
 
     init(folder: URL = NoteStore.defaultFolder) {
@@ -45,14 +47,21 @@ struct NoteStore {
     }
 
     func save(_ notes: [Note]) {
+        // The same notes as last time are the same file, so they aren't encoded again to find that out. The note is
+        // saved every time it's put away or another window is clicked, changed or not.
+        if let saved = last.notes, saved == notes { return }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         do {
             let data = try encoder.encode(notes)
-            guard data != last.data else { return }
+            guard data != last.data else {
+                last.notes = notes
+                return
+            }
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try data.write(to: file, options: .atomic)
             last.data = data
+            last.notes = notes
         } catch {
             logger.error("Couldn't save the notes: \(error.localizedDescription, privacy: .public)")
         }

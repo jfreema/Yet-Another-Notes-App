@@ -284,4 +284,26 @@ struct NoteStoreTests {
         #expect(kept.first?.note.text == "Note \(NoteStore.deletedLimit + 2)")
         #expect(kept.last?.note.text == "Note 3")
     }
+
+    @Test func aTaskIsOneLineInATextFile() {
+        // A task from before 1.10.3 could have line breaks in it, from a paste
+        let list = Note(kind: .list, items: [ToDo(text: "Eggs\n  Bread\n\nJam"), ToDo(text: "Milk", done: true)])
+        #expect(list.plainText == "[ ] Eggs Bread Jam\n[x] Milk\n")
+        #expect(Note.opened(fromText: list.plainText).items.map(\.text) == ["Eggs Bread Jam", "Milk"])
+    }
+
+    @Test func savingTheSameNotesAgainDoesNothing() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = NoteStore(folder: folder)
+        let notes = [Note(kind: .text, text: "Hi")]
+        store.save(notes)
+        // Taken away behind its back: the same notes aren't written again, since they're what it last saved
+        try FileManager.default.removeItem(at: store.file)
+        store.save(notes)
+        #expect(!FileManager.default.fileExists(atPath: store.file.path))
+        // Different notes are
+        store.save([Note(kind: .text, text: "Hi there")])
+        #expect(store.load().map(\.text) == ["Hi there"])
+    }
 }

@@ -16,13 +16,13 @@
 
 - **One click away.** Click the menu bar icon to show your note and again to put it away. Everything saves as you type.
 - **Or one shortcut away.** Press ⌃⌥N (Control-Option-N) in any app to open your note and bring it to the front. To turn the shortcut off, untick **Show Note with ⌃⌥N** in the **…** menu.
-- **Notes and to-do lists.** Keep up to four tabs. Check tasks off and clear them away with **Clear Checked**, press Return in one to add a task below it, drag them into order (a task glows while you hold it), or turn a note into a list with ⇧⌘L. A long task wraps onto as many lines as it needs.
+- **Notes and to-do lists.** Keep up to four tabs. Check tasks off and clear them away with **Clear Checked**, press Return in one to add a task below it, paste several lines to add a task for each, drag them into order (a task glows while you hold it), or turn a note into a list with ⇧⌘L. A long task wraps onto as many lines as it needs.
 - **Highlight tasks.** Right-click a task to shade its line yellow, green, blue, purple, pink or orange, like a highlighter, so a list can be color coded. **Remove Highlight** takes it off. The colors sync with the list.
-- **Undo, and Recently Deleted.** ⌘Z puts back a task you deleted, and each tab keeps its own Undo while you're on another. A deleted tab's note or list stays in **Recently Deleted**, in the **…** menu, for 30 days: choose it there to put it back.
+- **Undo, and Recently Deleted.** ⌘Z puts back a task you deleted, and each tab keeps its own Undo while you're on another. A note you turned into a list can be turned back with ⌘Z until you change the list. A deleted tab's note or list stays in **Recently Deleted**, in the **…** menu, for 30 days: choose it there to put it back.
 - **Name your lists.** A tab is named after its first task or line until you give it a name: double-click the tab, or right-click it and choose **Rename List…** (also in the **…** menu). Clear the name to go back. A synced list's name goes to your other Macs and your iPhone.
 - **Sticky note mode.** Post-it yellow with hand-lettered text, from the **…** menu.
 - **Stays where you want it.** Pin it above other windows, and slide its transparency to see through it.
-- **Plain text files.** Open and save .txt files with ⌘O and ⌘S. A to-do list saves with a `[ ]` or `[x]` in front of each task, and a file like that opens as a list again. Notes and lists have line numbers.
+- **Plain text files.** Open and save .txt files with ⌘O and ⌘S. A to-do list saves with a `[ ]` or `[x]` in front of each task, and a file like that opens as a list again. If another app changed the file since YANA opened it, ⌘S asks before writing over it. Notes and lists have line numbers.
 - **Sync lists with your other Macs.** Pick which lists sync and which of your devices each one goes to, through iCloud Drive or any folder your Macs share. See [Syncing lists](#syncing-lists).
 - **Your lists on your iPhone.** YANA for iPhone opens the same synced lists, through the same folder. See [YANA for iPhone](#yana-for-iphone).
 - **Updates itself.** **Check for Updates…** installs the latest version in place, and your notes stay put.

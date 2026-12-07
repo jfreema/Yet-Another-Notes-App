@@ -586,4 +586,21 @@ struct SyncTests {
         let wroteNowhere = await files.write(copy(air, []), to: nowhere)
         #expect(!wroteNowhere)
     }
+
+    @Test func mergesALongListQuickly() {
+        // The most tasks a copy can have, in three devices' copies, one with a task added in the middle and one
+        // reversed
+        let items = (0..<SyncLimits.tasks).map { task("Task \($0)") }
+        var added = items
+        added.insert(task("New", at: 15), at: 2500)
+        let mine = copy("mac", items, devices: ["mac", "air", "mini"])
+        let air = copy("air", added, order: 15, devices: ["mac", "air", "mini"])
+        let mini = copy("mini", items.reversed(), order: 10, devices: ["mac", "air", "mini"])
+        let began = Date()
+        let merged = SyncMerge.merge([mine, air, mini], now: at(30))
+        // Took 3.8 seconds on the test Mac before 1.10.3
+        #expect(Date().timeIntervalSince(began) < 1)
+        #expect(merged.items.count == SyncLimits.tasks + 1)
+        #expect(merged.items.map(\.text) == added.map(\.text))
+    }
 }
